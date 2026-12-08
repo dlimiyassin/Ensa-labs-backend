@@ -49,6 +49,7 @@ public class LabSeeder {
         lab.setEstablishment(seed.establishment());
         lab.setEmail(seed.email());
         lab.setDescription(seed.description());
+        lab.setSocialLinks(LabData.SOCIAL_LINKS.getOrDefault(seed.acronym(), new com.ensa.labs.recherche.bean.SocialLinks()));
         lab.setAccreditationStart(LocalDate.of(seed.accreditationStartYear(), 1, 1));
         lab.setAccreditationEnd(LocalDate.of(seed.accreditationEndYear(), 12, 31));
 

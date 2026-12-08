@@ -113,6 +113,7 @@ public class LabService {
         lab.setEstablishment(dto.establishment());
         lab.setEmail(dto.email());
         lab.setDescription(dto.description() == null || dto.description().isBlank() ? null : dto.description().trim());
+        lab.setSocialLinks(labMapper.toSocialLinks(dto.socialLinks()));
         List<Member> formerLeaders = java.util.Arrays.asList(lab.getDirecteur(), lab.getDirecteurAdjoint());
         applyRelations(lab, dto);
         Lab saved = labRepository.save(lab);

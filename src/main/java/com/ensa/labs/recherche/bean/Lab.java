@@ -45,6 +45,9 @@ public class Lab {
     @Column(length = 4000)
     private String description;
 
+    @Embedded
+    private SocialLinks socialLinks = new SocialLinks();
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "directeur_id")
     private Member directeur;

@@ -1,5 +1,7 @@
 package com.ensa.labs.recherche.mapper;
 
+import com.ensa.labs.recherche.dto.SocialLinksDTO;
+import com.ensa.labs.recherche.bean.SocialLinks;
 import com.ensa.labs.recherche.bean.Lab;
 import com.ensa.labs.recherche.dto.LabDTO;
 import org.springframework.stereotype.Component;
@@ -48,6 +50,7 @@ public class LabMapper {
                 lab.getEstablishment(),
                 lab.getEmail(),
                 lab.getDescription(),
+                toSocialLinksDto(lab.getSocialLinks()),
                 lab.getDirecteur() != null ? memberMapper.toDto(lab.getDirecteur()) : null,
                 lab.getDirecteurAdjoint() != null ? memberMapper.toDto(lab.getDirecteurAdjoint()) : null,
                 lab.getMembers().stream().map(memberMapper::toDto).toList(),
@@ -61,6 +64,18 @@ public class LabMapper {
                 lab.getEquipes().stream().map(equipeMapper::toDto).toList(),
                 lab.getTags().stream().map(tagMapper::toDto).toList()
         );
+    }
+
+    private static SocialLinksDTO toSocialLinksDto(SocialLinks links) {
+        if (links == null) return new SocialLinksDTO(null, null, null, null, null);
+        return new SocialLinksDTO(links.getFacebook(), links.getLinkedin(), links.getX(), links.getYoutube(), links.getInstagram());
+    }
+
+    /** Blank links are stored as null. */
+    public SocialLinks toSocialLinks(SocialLinksDTO dto) {
+        if (dto == null) return new SocialLinks();
+        return new SocialLinks(blankToNull(dto.facebook()), blankToNull(dto.linkedin()), blankToNull(dto.x()),
+                blankToNull(dto.youtube()), blankToNull(dto.instagram()));
     }
 
     private static String blankToNull(String value) {
@@ -81,6 +96,7 @@ public class LabMapper {
         lab.setEstablishment(dto.establishment());
         lab.setEmail(dto.email());
         lab.setDescription(blankToNull(dto.description()));
+        lab.setSocialLinks(toSocialLinks(dto.socialLinks()));
         return lab;
     }
 }

@@ -15,6 +15,14 @@ import java.util.List;
 
 public class LabData {
 
+    /** Social network pages of the seeded labs. */
+    public static final java.util.Map<String, com.ensa.labs.recherche.bean.SocialLinks> SOCIAL_LINKS = java.util.Map.of(
+            "LaRESI", new com.ensa.labs.recherche.bean.SocialLinks(
+                    "https://web.facebook.com/LaRSII.LaRESI",
+                    "https://www.linkedin.com/company/larsii/",
+                    null, null, null)
+    );
+
     public record EquipeSeed(String name, String responsableFullName, List<String> axesRecherche, List<String> memberFullNames) {}
 
     public record LabSeed(
