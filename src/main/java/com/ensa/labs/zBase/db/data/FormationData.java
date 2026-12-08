@@ -11,6 +11,7 @@ public record FormationData(
         FormationLevel level,
         String speciality,
         String duration,
-        String description
+        String description,
+        String link
 ) {
 }

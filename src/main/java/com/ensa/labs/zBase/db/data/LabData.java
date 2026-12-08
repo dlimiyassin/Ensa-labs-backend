@@ -381,12 +381,12 @@ public class LabData {
                     "Séminaire sur les applications des énergies renouvelables au secteur agricole de la région.")
     );
 
+    /** LaRESI points to the school's master programmes, whose page holds the programme and registration. */
     public static final List<FormationData> FORMATIONS = List.of(
-            new FormationData("LaRESI", "Initiation à la science des données", FormationType.FORMATION_CONTINUE, FormationLevel.LICENCE,
-                    "Science des données", "40 heures", "Formation destinée aux professionnels souhaitant découvrir l'analyse de données et l'apprentissage automatique."),
-            new FormationData("LaRESI", "Atelier rédaction scientifique", FormationType.ATELIER, FormationLevel.DOCTORAT,
-                    "Méthodologie de la recherche", "2 jours", "Atelier pour les doctorants : structure d'un article, choix de la revue, réponse aux relecteurs."),
+            new FormationData("LaRESI", "Masters de l'ENSA Béni Mellal", FormationType.FORMATION_INITIALE, FormationLevel.MASTER,
+                    null, "2 ans", "Programme des masters de l'École Nationale des Sciences Appliquées de Béni Mellal et préinscription en ligne.",
+                    "https://ensabm.usms.ac.ma/preinscription-master/programme-master"),
             new FormationData("LRSTA", "Énergies renouvelables et efficacité énergétique", FormationType.FORMATION_INITIALE, FormationLevel.MASTER,
-                    "Énergies renouvelables", "2 ans", "Formation adossée au laboratoire couvrant le solaire, l'éolien, le stockage et l'efficacité énergétique.")
+                    "Énergies renouvelables", "2 ans", "Formation adossée au laboratoire couvrant le solaire, l'éolien, le stockage et l'efficacité énergétique.", null)
     );
 }

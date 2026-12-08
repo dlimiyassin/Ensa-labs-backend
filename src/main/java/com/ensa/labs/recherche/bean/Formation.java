@@ -39,6 +39,10 @@ public class Formation {
     @Column(length = 4000)
     private String description;
 
+    /** Page with the full programme and registration, e.g. the school's master page. */
+    @Column(length = 1000)
+    private String link;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "lab_id")
     private Lab lab;

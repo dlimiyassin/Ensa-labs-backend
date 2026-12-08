@@ -97,6 +97,7 @@ public class ProductionSeeder {
             f.setSpeciality(d.speciality());
             f.setDuration(d.duration());
             f.setDescription(d.description());
+            f.setLink(d.link());
             formationRepository.save(f);
         }
     }
