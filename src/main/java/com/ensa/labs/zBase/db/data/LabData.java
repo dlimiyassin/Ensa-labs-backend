@@ -370,9 +370,9 @@ public class LabData {
     );
 
     public static final List<EventData> EVENTS = List.of(
-            new EventData("LaRESI", "Journée d'étude : intelligence artificielle et innovation territoriale", ScientificEventType.STUDY_DAY,
+            new EventData("LaRESI", "Journée doctorale du LaRESI", ScientificEventType.DOCTORAL_DAY,
                     LocalDate.of(2026, 3, 18), null, "ENSA Béni Mellal", "LaRESI",
-                    "Présentations des travaux du laboratoire et table ronde avec les partenaires socio-économiques."),
+                    "Les doctorants du laboratoire présentent l'avancement de leurs thèses devant les encadrants et les partenaires."),
             new EventData("LaRESI", "Workshop : apprentissage profond appliqué", ScientificEventType.WORKSHOP,
                     LocalDate.of(2026, 5, 6), LocalDate.of(2026, 5, 7), "ENSA Béni Mellal", "Hamza Touil, Bahaa Eddine Elbaghazaoui",
                     "Ateliers pratiques destinés aux doctorants et aux étudiants de master."),

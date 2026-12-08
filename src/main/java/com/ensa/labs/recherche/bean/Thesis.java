@@ -38,6 +38,9 @@ public class Thesis {
     /** Supervisor ("encadrant"). */
     private String supervisor;
 
+    /** Co-supervisor ("co-encadrant"), in addition to the main supervisor. */
+    private String coSupervisor;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "lab_id")
     private Lab lab;

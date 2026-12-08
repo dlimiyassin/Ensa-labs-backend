@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 public class ThesisMapper {
     public ThesisDTO toDto(Thesis thesis) {
         return new ThesisDTO(thesis.getId(), thesis.getAuthor(), thesis.getTitle(), thesis.getStatus(),
-                thesis.getRegistrationYear(), thesis.getDefenseDate(), thesis.getSupervisor(),
+                thesis.getRegistrationYear(), thesis.getDefenseDate(), thesis.getSupervisor(), thesis.getCoSupervisor(),
                 thesis.getLab() != null ? thesis.getLab().getAcronym() : null);
     }
 
@@ -20,6 +20,11 @@ public class ThesisMapper {
         thesis.setStatus(dto.status());
         thesis.setRegistrationYear(dto.registrationYear());
         thesis.setDefenseDate(dto.status() == ThesisStatus.DEFENDED ? dto.defenseDate() : null);
-        thesis.setSupervisor(dto.supervisor() == null || dto.supervisor().isBlank() ? null : dto.supervisor().trim());
+        thesis.setSupervisor(blankToNull(dto.supervisor()));
+        thesis.setCoSupervisor(blankToNull(dto.coSupervisor()));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

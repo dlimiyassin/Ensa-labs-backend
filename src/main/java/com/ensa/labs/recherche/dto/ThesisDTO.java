@@ -23,6 +23,7 @@ public record ThesisDTO(
         @Min(1950) @Max(2100) Integer registrationYear,
         LocalDate defenseDate,
         @Size(max = 255) String supervisor,
+        @Size(max = 255) String coSupervisor,
         @NotBlank String labAcronym
 ) {
 }

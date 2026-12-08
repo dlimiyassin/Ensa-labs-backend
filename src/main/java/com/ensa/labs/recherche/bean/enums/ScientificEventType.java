@@ -4,5 +4,6 @@ public enum ScientificEventType {
     CONFERENCE,
     SEMINAR,
     WORKSHOP,
-    STUDY_DAY
+    /** Doctoral day ("journée doctorale"). */
+    DOCTORAL_DAY
 }
