@@ -1,5 +1,6 @@
 package com.ensa.labs.zBase.security.bean;
 
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -29,7 +30,7 @@ public class PasswordResetToken {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     // Deleting an account deletes its pending links.
     @OnDelete(action = OnDeleteAction.CASCADE)

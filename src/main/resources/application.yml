@@ -15,6 +15,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+    properties:
+      hibernate:
+        # Loads lazy collections and relations of several entities in one query instead of one each.
+        default_batch_fetch_size: 50
 
   servlet:
     multipart:

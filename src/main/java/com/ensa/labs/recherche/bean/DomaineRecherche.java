@@ -24,7 +24,7 @@ public class DomaineRecherche {
     private Set<Lab> labs = new HashSet<>();
 
     @Override
-    public boolean equals(Object o) { if (this == o) return true; if (o == null || getClass() != o.getClass()) return false; DomaineRecherche that = (DomaineRecherche) o; return Objects.equals(id, that.id);}
+    public boolean equals(Object o) { if (this == o) return true; if (!(o instanceof DomaineRecherche that)) return false; return Objects.equals(getId(), that.getId());}
     @Override
-    public int hashCode() { return Objects.hash(id); }
+    public int hashCode() { return Objects.hash(getId()); }
 }

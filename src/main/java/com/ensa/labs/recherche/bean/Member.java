@@ -47,20 +47,20 @@ public class Member {
     private MemberRoleInLab roleInLab = MemberRoleInLab.MEMBER;
 
     /** For a doctoral student: the member who supervises the thesis ("encadrant"). */
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "encadrant_id")
     private Member encadrant;
 
-    @ManyToOne()
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lab_id")
     private Lab lab;
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
 
     @Override
-    public boolean equals(Object o) { if (this == o) return true; if (o == null || getClass() != o.getClass()) return false; Member member = (Member) o; return Objects.equals(id, member.id);}    
+    public boolean equals(Object o) { if (this == o) return true; if (!(o instanceof Member member)) return false; return Objects.equals(getId(), member.getId());}    
     @Override
-    public int hashCode() { return Objects.hash(id); }
+    public int hashCode() { return Objects.hash(getId()); }
 }

@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -20,7 +21,7 @@ public class Equipe {
     @Column(nullable = false)
     private String name;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "lab_id")
     private Lab lab;
 
@@ -29,14 +30,15 @@ public class Equipe {
 
     @ManyToMany
     @JoinTable(name = "equipe_members", joinColumns = @JoinColumn(name = "equipe_id"), inverseJoinColumns = @JoinColumn(name = "member_id"))
-    private Set<Member> members = new HashSet<>();
+    @OrderBy("lastName ASC, firstName ASC")
+    private Set<Member> members = new LinkedHashSet<>();
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "responsable_id")
     private Member responsable;
 
     @Override
-    public boolean equals(Object o) { if (this == o) return true; if (o == null || getClass() != o.getClass()) return false; Equipe equipe = (Equipe) o; return Objects.equals(id, equipe.id);}
+    public boolean equals(Object o) { if (this == o) return true; if (!(o instanceof Equipe equipe)) return false; return Objects.equals(getId(), equipe.getId());}
     @Override
-    public int hashCode() { return Objects.hash(id); }
+    public int hashCode() { return Objects.hash(getId()); }
 }

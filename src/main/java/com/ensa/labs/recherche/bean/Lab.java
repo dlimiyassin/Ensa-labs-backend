@@ -7,6 +7,7 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -44,16 +45,18 @@ public class Lab {
     @Column(length = 4000)
     private String description;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "directeur_id")
     private Member directeur;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "directeur_adjoint_id")
     private Member directeurAdjoint;
 
+    /** Alphabetical, so lists show members in a stable order. */
     @OneToMany(mappedBy = "lab")
-    private Set<Member> members = new HashSet<>();
+    @OrderBy("lastName ASC, firstName ASC")
+    private Set<Member> members = new LinkedHashSet<>();
 
     // Thématiques de recherche
     @ManyToMany
@@ -77,11 +80,11 @@ public class Lab {
     @JoinTable(name = "lab_conseil_enseignants", joinColumns = @JoinColumn(name = "lab_id"), inverseJoinColumns = @JoinColumn(name = "member_id"))
     private List<Member> conseilEnseignants = new ArrayList<>();
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "representant_doctorants_id")
     private Member representantDoctorants;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id")
     private Department department;
 
@@ -96,7 +99,7 @@ public class Lab {
     private Set<Collaboration> collaborations = new HashSet<>();
 
     @Override
-    public boolean equals(Object o) { if (this == o) return true; if (o == null || getClass() != o.getClass()) return false; Lab lab = (Lab) o; return Objects.equals(id, lab.id);}    
+    public boolean equals(Object o) { if (this == o) return true; if (!(o instanceof Lab lab)) return false; return Objects.equals(getId(), lab.getId());}    
     @Override
-    public int hashCode() { return Objects.hash(id); }
+    public int hashCode() { return Objects.hash(getId()); }
 }

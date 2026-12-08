@@ -42,7 +42,7 @@ public class Collaboration {
     private Lab lab;
 
     @Override
-    public boolean equals(Object o) { if (this == o) return true; if (o == null || getClass() != o.getClass()) return false; Collaboration that = (Collaboration) o; return Objects.equals(id, that.id);}    
+    public boolean equals(Object o) { if (this == o) return true; if (!(o instanceof Collaboration that)) return false; return Objects.equals(getId(), that.getId());}    
     @Override
-    public int hashCode() { return Objects.hash(id); }
+    public int hashCode() { return Objects.hash(getId()); }
 }

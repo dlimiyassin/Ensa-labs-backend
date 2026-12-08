@@ -70,16 +70,16 @@ public class Publication {
 
     private String doi;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "lab_id")
     private Lab lab;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "equipe_id")
     private Equipe equipe;
 
     /** Author account of the record; researchers may only update their own publications. */
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id")
     private User createdBy;
 
@@ -93,7 +93,7 @@ public class Publication {
     private String reviewComment;
 
     /** Account that approved or rejected the record last. */
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "validated_by_id")
     private User validatedBy;
 
@@ -107,7 +107,7 @@ public class Publication {
     }
 
     @Override
-    public boolean equals(Object o) { if (this == o) return true; if (o == null || getClass() != o.getClass()) return false; Publication that = (Publication) o; return Objects.equals(id, that.id);}    
+    public boolean equals(Object o) { if (this == o) return true; if (!(o instanceof Publication that)) return false; return Objects.equals(getId(), that.getId());}    
     @Override
-    public int hashCode() { return Objects.hash(id); }
+    public int hashCode() { return Objects.hash(getId()); }
 }

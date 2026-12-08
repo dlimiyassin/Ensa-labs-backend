@@ -67,7 +67,7 @@ public class LabService {
                         lab.getShortTitle(),
                         lab.getUniversity(),
                         lab.getProgram(),
-                        lab.getMembers().size(),
+                        (int) memberRepository.countByLabId(lab.getId()),
                         lab.getAxesRecherche().stream()
                                 .map(axe -> axe.getTitle())
                                 .filter(title -> title != null && !title.isBlank())
