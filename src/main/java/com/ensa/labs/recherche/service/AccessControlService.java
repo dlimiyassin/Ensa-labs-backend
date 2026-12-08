@@ -62,6 +62,11 @@ public class AccessControlService {
             return user != null && TestProfileAccess.isTestAccount(user.getUsername());
         }
 
+        /** Researchers and doctoral students: they author publications that a reviewer validates. */
+        public boolean isAuthor() {
+            return has(Roles.RESEARCHER) || has(Roles.DOCTORANT);
+        }
+
         public boolean isSuperAdmin() {
             return has(Roles.SUPER_ADMIN);
         }
@@ -147,7 +152,7 @@ public class AccessControlService {
         if (scope.isSuperAdmin()) return;
         if (scope.has(Roles.LAB_DIRECTOR) && scope.inLab(labAcronym)) return;
         if (scope.has(Roles.TEAM_LEADER) && scope.inLab(labAcronym) && scope.leads(equipeId)) return;
-        if (scope.has(Roles.RESEARCHER) && scope.inLab(labAcronym)) return;
+        if (scope.isAuthor() && scope.inLab(labAcronym)) return;
         throw new AccessDeniedException("You cannot add a publication to this lab or team");
     }
 
@@ -158,7 +163,7 @@ public class AccessControlService {
         String currentEquipe = existing.getEquipe() != null ? existing.getEquipe().getId() : null;
         if (scope.has(Roles.LAB_DIRECTOR) && scope.inLab(currentLab) && scope.inLab(newLabAcronym)) return;
         if (scope.has(Roles.TEAM_LEADER) && scope.leads(currentEquipe) && scope.leads(newEquipeId)) return;
-        if (scope.has(Roles.RESEARCHER) && isOwner(scope, existing) && scope.inLab(newLabAcronym)) return;
+        if (scope.isAuthor() && isOwner(scope, existing) && scope.inLab(newLabAcronym)) return;
         throw new AccessDeniedException("You can only update publications you are responsible for");
     }
 

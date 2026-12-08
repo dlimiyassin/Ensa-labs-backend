@@ -58,6 +58,8 @@ public class SecurityConfiguration {
             "/api/publications/**",
             "/api/collaborations/**",
             "/api/theses/**",
+            "/api/scientific-events/**",
+            "/api/formations/**",
             "/api/competences/**",
             "/api/equipments/**",
             "/api/axes-recherche/**",

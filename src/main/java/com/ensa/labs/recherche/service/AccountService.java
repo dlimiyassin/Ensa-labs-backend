@@ -2,6 +2,10 @@ package com.ensa.labs.recherche.service;
 
 import com.ensa.labs.exception.GlobalException;
 import com.ensa.labs.recherche.bean.Publication;
+import com.ensa.labs.recherche.bean.Thesis;
+import com.ensa.labs.recherche.bean.enums.ThesisStatus;
+import com.ensa.labs.recherche.dao.FormationRepository;
+import com.ensa.labs.recherche.dao.ScientificEventRepository;
 import com.ensa.labs.recherche.bean.enums.PublicationStatus;
 import com.ensa.labs.recherche.bean.enums.PublicationType;
 import com.ensa.labs.recherche.dao.CollaborationRepository;
@@ -22,7 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.function.Predicate;
+import java.util.List;
 
 /** Endpoints about the authenticated account itself (profile, password, dashboard counters). */
 @Service
@@ -35,6 +39,8 @@ public class AccountService {
     private final EquipeRepository equipeRepository;
     private final PublicationRepository publicationRepository;
     private final ThesisRepository thesisRepository;
+    private final ScientificEventRepository eventRepository;
+    private final FormationRepository formationRepository;
     private final CollaborationRepository collaborationRepository;
     private final EquipmentRepository equipmentRepository;
     private final CompetenceRepository competenceRepository;
@@ -42,6 +48,7 @@ public class AccountService {
     public AccountService(AccessControlService accessControlService, UserDao userDao, PasswordEncoder passwordEncoder,
                           LabRepository labRepository, MemberRepository memberRepository, EquipeRepository equipeRepository,
                           PublicationRepository publicationRepository, ThesisRepository thesisRepository,
+                          ScientificEventRepository eventRepository, FormationRepository formationRepository,
                           CollaborationRepository collaborationRepository, EquipmentRepository equipmentRepository,
                           CompetenceRepository competenceRepository) {
         this.accessControlService = accessControlService;
@@ -52,6 +59,8 @@ public class AccountService {
         this.equipeRepository = equipeRepository;
         this.publicationRepository = publicationRepository;
         this.thesisRepository = thesisRepository;
+        this.eventRepository = eventRepository;
+        this.formationRepository = formationRepository;
         this.collaborationRepository = collaborationRepository;
         this.equipmentRepository = equipmentRepository;
         this.competenceRepository = competenceRepository;
@@ -103,35 +112,27 @@ public class AccountService {
                         p.getLab() != null ? p.getLab().getAcronym() : null,
                         p.getEquipe() != null ? p.getEquipe().getId() : null))
                 .count();
-        if (lab == null) {
-            var publications = publicationRepository.findAll().stream().filter(Publication::isPublic).toList();
-            return new DashboardStatsDTO(null,
-                    labRepository.count(),
-                    memberRepository.count(),
-                    equipeRepository.count(),
-                    publications.stream().filter(isCommunication().negate()).count(),
-                    publications.stream().filter(isCommunication()).count(),
-                    thesisRepository.count(),
-                    collaborationRepository.count(),
-                    equipmentRepository.count(),
-                    competenceRepository.count(),
-                    pendingReviews);
-        }
-        var publications = publicationRepository.findByLabAcronym(lab).stream().filter(Publication::isPublic).toList();
+        List<Publication> publications = (lab == null ? publicationRepository.findAll() : publicationRepository.findByLabAcronym(lab))
+                .stream().filter(Publication::isPublic).toList();
+        List<Thesis> theses = lab == null ? thesisRepository.findAll() : thesisRepository.findByLabAcronym(lab);
         return new DashboardStatsDTO(lab,
-                labRepository.findByAcronym(lab).isPresent() ? 1 : 0,
-                memberRepository.findByLabAcronym(lab).size(),
-                equipeRepository.findByLabAcronym(lab).size(),
-                publications.stream().filter(isCommunication().negate()).count(),
-                publications.stream().filter(isCommunication()).count(),
-                thesisRepository.findByLabAcronym(lab).size(),
-                collaborationRepository.findByLabAcronym(lab).size(),
-                equipmentRepository.findByLabAcronym(lab).size(),
-                competenceRepository.findByLabAcronym(lab).size(),
+                lab == null ? labRepository.count() : labRepository.findByAcronym(lab).isPresent() ? 1 : 0,
+                lab == null ? memberRepository.count() : memberRepository.findByLabAcronym(lab).size(),
+                lab == null ? equipeRepository.count() : equipeRepository.findByLabAcronym(lab).size(),
+                count(publications, PublicationType.ARTICLE),
+                count(publications, PublicationType.BOOK),
+                count(publications, PublicationType.CHAPTER_CONFERENCE),
+                theses.stream().filter(t -> t.getStatus() == ThesisStatus.ONGOING).count(),
+                theses.stream().filter(t -> t.getStatus() == ThesisStatus.DEFENDED).count(),
+                lab == null ? eventRepository.count() : eventRepository.findByLabAcronymOrderByStartDateDesc(lab).size(),
+                lab == null ? formationRepository.count() : formationRepository.findByLabAcronymOrderByTitleAsc(lab).size(),
+                lab == null ? collaborationRepository.count() : collaborationRepository.findByLabAcronym(lab).size(),
+                lab == null ? equipmentRepository.count() : equipmentRepository.findByLabAcronym(lab).size(),
+                lab == null ? competenceRepository.count() : competenceRepository.findByLabAcronym(lab).size(),
                 pendingReviews);
     }
 
-    private static Predicate<Publication> isCommunication() {
-        return p -> p.getType() == PublicationType.COMMUNICATION;
+    private static long count(List<Publication> publications, PublicationType type) {
+        return publications.stream().filter(p -> p.getType() == type).count();
     }
 }

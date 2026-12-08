@@ -17,13 +17,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Publications and communications with their review workflow:
+ * Scientific publications (articles, books, chapters / conference papers) with their review workflow:
  * <ul>
  *   <li>a record created or edited by someone who cannot review it (a researcher) is {@code PENDING};</li>
  *   <li>a record created by a reviewer (super admin, lab director, leader of its team) is {@code VALIDATED} directly;</li>
@@ -37,15 +36,13 @@ public class PublicationService {
     private final LabRepository labRepository;
     private final EquipeRepository equipeRepository;
     private final PublicationMapper publicationMapper;
-    private final ProductionService productionService;
     private final AccessControlService accessControlService;
 
-    public PublicationService(PublicationRepository publicationRepository, LabRepository labRepository, EquipeRepository equipeRepository, PublicationMapper publicationMapper, ProductionService productionService, AccessControlService accessControlService) {
+    public PublicationService(PublicationRepository publicationRepository, LabRepository labRepository, EquipeRepository equipeRepository, PublicationMapper publicationMapper, AccessControlService accessControlService) {
         this.publicationRepository = publicationRepository;
         this.labRepository = labRepository;
         this.equipeRepository = equipeRepository;
         this.publicationMapper = publicationMapper;
-        this.productionService = productionService;
         this.accessControlService = accessControlService;
     }
 
@@ -104,12 +101,10 @@ public class PublicationService {
     @Transactional
     public PublicationDTO create(PublicationDTO dto) {
         accessControlService.assertCanCreatePublication(dto.labAcronym(), dto.equipeId());
-        assertSourceProvided(dto);
+        assertRequiredFields(dto);
         AccessControlService.Scope scope = accessControlService.currentScope();
-        Publication publication = publicationMapper.toEntity(dto);
-        publication.setId(null);
-        publication.setDoi(cleanDoi(dto.doi()));
-        publication.setLink(blankToNull(dto.link()));
+        Publication publication = new Publication();
+        publicationMapper.copyFields(dto, publication);
         applyRelations(publication, dto);
         publication.setCreatedBy(scope.user());
         publication.setSubmittedAt(LocalDateTime.now());
@@ -118,9 +113,7 @@ public class PublicationService {
         } else {
             markPending(publication);
         }
-        Publication saved = publicationRepository.save(publication);
-        productionService.attachPublication(saved);
-        return toManagementDto(scope, saved);
+        return toManagementDto(scope, publicationRepository.save(publication));
     }
 
     /**
@@ -131,17 +124,9 @@ public class PublicationService {
     public PublicationDTO update(String id, PublicationDTO dto) {
         Publication publication = get(id);
         accessControlService.assertCanUpdatePublication(publication, dto.labAcronym(), dto.equipeId());
-        assertSourceProvided(dto);
+        assertRequiredFields(dto);
         AccessControlService.Scope scope = accessControlService.currentScope();
-        publication.setTitle(dto.title());
-        publication.setType(dto.type());
-        publication.setPublicationYear(dto.publicationYear());
-        publication.setAuthors(dto.authors() == null ? new ArrayList<>() : new ArrayList<>(dto.authors()));
-        publication.setJournal(dto.journal());
-        publication.setConference(dto.conference());
-        publication.setDoi(cleanDoi(dto.doi()));
-        publication.setPages(dto.pages());
-        publication.setLink(blankToNull(dto.link()));
+        publicationMapper.copyFields(dto, publication);
         applyRelations(publication, dto);
         if (!accessControlService.canReviewPublication(scope, dto.labAcronym(), dto.equipeId())) {
             publication.setSubmittedAt(LocalDateTime.now());
@@ -149,9 +134,7 @@ public class PublicationService {
         } else if (publication.getStatus() == null) {
             markValidated(scope, publication, null);
         }
-        Publication saved = publicationRepository.save(publication);
-        productionService.attachPublication(saved);
-        return toManagementDto(scope, saved);
+        return toManagementDto(scope, publicationRepository.save(publication));
     }
 
     @Transactional
@@ -183,7 +166,6 @@ public class PublicationService {
     public void delete(String id) {
         Publication publication = get(id);
         accessControlService.assertCanDeletePublication(publication);
-        productionService.detachPublication(publication);
         publicationRepository.delete(publication);
     }
 
@@ -210,18 +192,14 @@ public class PublicationService {
         publication.setValidatedAt(null);
     }
 
-    /** Journal articles must be traceable: a DOI or a link to the article is required. */
-    private static void assertSourceProvided(PublicationDTO dto) {
-        if (dto.type() == PublicationType.JOURNAL && blankToNull(dto.doi()) == null && blankToNull(dto.link()) == null) {
-            throw new GlobalException(HttpStatus.BAD_REQUEST, "A DOI or a link is required for a journal article");
+    /** An article needs its journal; a chapter / conference paper needs the title of the book or conference. */
+    private static void assertRequiredFields(PublicationDTO dto) {
+        if (dto.type() == PublicationType.ARTICLE && blankToNull(dto.journal()) == null) {
+            throw new GlobalException(HttpStatus.BAD_REQUEST, "The journal is required for an article");
         }
-    }
-
-    /** Stores the bare DOI ("10.xxxx/...") whatever form was typed. */
-    private static String cleanDoi(String doi) {
-        String trimmed = blankToNull(doi);
-        if (trimmed == null) return null;
-        return trimmed.replaceFirst("(?i)^https?://(dx\\.)?doi\\.org/", "").replaceFirst("(?i)^doi:\\s*", "").trim();
+        if (dto.type() == PublicationType.CHAPTER_CONFERENCE && blankToNull(dto.containerTitle()) == null) {
+            throw new GlobalException(HttpStatus.BAD_REQUEST, "The title of the book or conference is required for a chapter or conference paper");
+        }
     }
 
     private static String blankToNull(String value) {

@@ -1,23 +1,27 @@
 package com.ensa.labs.zBase.db.seeder;
 
+import com.ensa.labs.recherche.bean.enums.MemberAssociationType;
 import com.ensa.labs.zBase.db.data.MemberData;
 import com.ensa.labs.zBase.security.bean.Role;
 import com.ensa.labs.zBase.security.bean.User;
 import com.ensa.labs.zBase.security.bean.enums.UserStatus;
+import com.ensa.labs.zBase.security.constant.Roles;
 import com.ensa.labs.zBase.security.dao.facade.UserDao;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-import com.ensa.labs.zBase.security.constant.Roles;
-
+import java.text.Normalizer;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 @Component
 public class UserSeeder {
+
+    /** Admin password when ENSA_ADMIN_PASSWORD is not set (local development). */
+    private static final String DEFAULT_ADMIN_PASSWORD = "AA111";
 
     private final UserDao userDao;
     private final PasswordEncoder passwordEncoder;
@@ -41,33 +45,38 @@ public class UserSeeder {
             user.setEnabled(true);
             user.setStatus(UserStatus.ACTIF);
             user.setRoles(new HashSet<>(Set.of(roles.get(Roles.SUPER_ADMIN))));
-            if (adminPassword.length() < 20) {
-                throw new IllegalStateException("ENSA_ADMIN_PASSWORD must have at least 20 characters");
-            }
-            user.setPassword(passwordEncoder.encode(adminPassword));
+            user.setPassword(passwordEncoder.encode(adminPassword.isBlank() ? DEFAULT_ADMIN_PASSWORD : adminPassword));
             return userDao.save(user);
         });
     }
 
-    public User createResearcher(MemberData data, Map<String, Role> roles) {
-        String username = (data.firstName() + "." + data.lastName()).toLowerCase();
-
+    /**
+     * Login account of a seeded member: username "firstname.lastname" (lower case), password = CIN,
+     * login e-mail = the member's e-mail. Doctoral students get ROLE_DOCTORANT, the others ROLE_RESEARCHER.
+     */
+    public User createAccount(MemberData data, Map<String, Role> roles) {
+        String username = (data.firstName() + "." + data.lastName()).toLowerCase(Locale.ROOT);
         return userDao.findByUsername(username).orElseGet(() -> {
             User user = new User();
             user.setUsername(username);
             user.setCin(generateCin(data));
             user.setFirstName(data.firstName());
             user.setLastName(data.lastName());
-            user.setEnabled(false);
-            user.setStatus(UserStatus.EN_ATTENTE);
-            user.setRoles(new HashSet<>(Set.of(roles.get(Roles.RESEARCHER))));
-            user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+            user.setEmail(data.email());
+            user.setEnabled(true);
+            user.setStatus(UserStatus.ACTIF);
+            String role = data.associationType() == MemberAssociationType.DOCTORANT ? Roles.DOCTORANT : Roles.RESEARCHER;
+            user.setRoles(new HashSet<>(Set.of(roles.get(role))));
+            user.setPassword(passwordEncoder.encode(user.getCin()));
             return userDao.save(user);
         });
     }
 
+    /** First 8 characters of FIRSTNAMELASTNAME (no dot, no accents), padded with zeros. */
     private String generateCin(MemberData data) {
-        String base = (data.firstName() + data.lastName()).toUpperCase();
+        String base = Normalizer.normalize(data.firstName() + data.lastName(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toUpperCase(Locale.ROOT);
         return base.length() > 8 ? base.substring(0, 8) : (base + "00000000").substring(0, 8);
     }
 }

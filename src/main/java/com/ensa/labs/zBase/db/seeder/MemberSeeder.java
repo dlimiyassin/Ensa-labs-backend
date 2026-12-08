@@ -1,20 +1,14 @@
 package com.ensa.labs.zBase.db.seeder;
 
-import com.ensa.labs.recherche.bean.Lab;
 import com.ensa.labs.recherche.bean.Member;
-import com.ensa.labs.recherche.bean.enums.MemberGrade;
-import com.ensa.labs.recherche.bean.enums.MemberRoleInLab;
 import com.ensa.labs.recherche.dao.MemberRepository;
 import com.ensa.labs.zBase.db.data.LabData;
 import com.ensa.labs.zBase.db.data.MemberData;
 import com.ensa.labs.zBase.security.bean.Role;
-import com.ensa.labs.zBase.security.bean.User;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 
 @Component
 public class MemberSeeder {
@@ -27,47 +21,39 @@ public class MemberSeeder {
         this.userSeeder = userSeeder;
     }
 
+    /**
+     * Creates the seeded members (with their login account when they have one), then links each
+     * doctoral student to its supervisor. The lab is set later by the LabSeeder.
+     *
+     * @return the members keyed by "First Last"
+     */
     public Map<String, Member> seed(Map<String, Role> roles) {
-
-        Map<String, Member> members = new HashMap<>();
-
+        Map<String, Member> members = new LinkedHashMap<>();
         for (MemberData data : LabData.MAIN_MEMBERS) {
-
-            // 1️⃣ Always resolve user FIRST (idempotent already)
-            User user = userSeeder.createResearcher(data, roles);
-
-            // 2️⃣ Check if a member already exists for this user
-            Optional<Member> existing = memberRepository.findByUserId(user.getId());
-
-            Member member;
-
-            if (existing.isPresent()) {
-                member = existing.get(); // reuse existing
-            } else {
-                member = new Member();   // create only if not exists
-                member.setUser(user);
-            }
-
-            // Update fields (safe for reruns)
-            // member.setLab(lab);
+            Member member = new Member();
             member.setFirstName(data.firstName());
             member.setLastName(data.lastName());
+            member.setGrade(data.grade());
             member.setSpeciality(data.speciality());
             member.setEstablishment(data.establishment());
-            member.setGrade(MemberGrade.valueOf(data.grade()));
+            member.setEmail(data.email());
             member.setRoleInLab(data.memberRoleInLab());
             member.setAssociationType(data.associationType());
-            member.setPhdStudents(
-                    data.phdStudents() == null
-                            ? new ArrayList<>()
-                            : new ArrayList<>(data.phdStudents())
-            );
-
-            Member saved = memberRepository.save(member);
-
-            members.put(data.firstName() + " " + data.lastName(), saved);
+            if (data.hasAccount()) {
+                member.setUser(userSeeder.createAccount(data, roles));
+            }
+            members.put(data.fullName(), memberRepository.save(member));
         }
-
+        for (MemberData data : LabData.MAIN_MEMBERS) {
+            if (data.encadrantFullName() == null) continue;
+            Member encadrant = members.get(data.encadrantFullName());
+            if (encadrant == null) {
+                throw new IllegalStateException("Unknown supervisor " + data.encadrantFullName() + " for " + data.fullName());
+            }
+            Member doctorant = members.get(data.fullName());
+            doctorant.setEncadrant(encadrant);
+            memberRepository.save(doctorant);
+        }
         return members;
     }
 }

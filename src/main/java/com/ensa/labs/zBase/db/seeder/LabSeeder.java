@@ -1,6 +1,5 @@
 package com.ensa.labs.zBase.db.seeder;
 
-import com.ensa.labs.recherche.bean.ComiteGestionMembre;
 import com.ensa.labs.recherche.bean.Department;
 import com.ensa.labs.recherche.bean.Lab;
 import com.ensa.labs.recherche.bean.Member;
@@ -48,8 +47,8 @@ public class LabSeeder {
         lab.setUniversity(seed.university());
         lab.setProgram(seed.program());
         lab.setEstablishment(seed.establishment());
-        lab.setPhone(seed.phone());
         lab.setEmail(seed.email());
+        lab.setDescription(seed.description());
         lab.setAccreditationStart(LocalDate.of(seed.accreditationStartYear(), 1, 1));
         lab.setAccreditationEnd(LocalDate.of(seed.accreditationEndYear(), 12, 31));
 
@@ -71,16 +70,10 @@ public class LabSeeder {
                 .collect(Collectors.toSet());
         lab.setMembers(members);
 
-        List<ComiteGestionMembre> comite = seed.comiteGestion().stream()
-                .flatMap(c -> c.roles().stream().map(role -> {
-                    ComiteGestionMembre m = new ComiteGestionMembre();
-                    m.setNomEnseignant(c.nomEnseignant());
-                    m.setRoleComite(role);
-                    m.setMember(findCommitteeMember(allMembers, c.nomEnseignant()));
-                    return m;
-                }))
-                .collect(Collectors.toList());
-        lab.setComiteGestion(comite);
+        lab.setConseilEnseignants(new java.util.ArrayList<>(seed.conseilEnseignants().stream()
+                .map(name -> required(allMembers, name))
+                .toList()));
+        lab.setRepresentantDoctorants(seed.representantDoctorants() == null ? null : required(allMembers, seed.representantDoctorants()));
 
         Lab savedLab = labRepository.save(lab);
 
@@ -98,14 +91,12 @@ public class LabSeeder {
                 .orElse("");
     }
 
-    /** Committee names are written "Last First" or "First Last" depending on the source. */
-    private Member findCommitteeMember(List<Member> members, String fullName) {
+    private Member required(List<Member> members, String fullName) {
         Member member = findByFullName(members, fullName);
-        if (member != null || fullName == null) {
-            return member;
+        if (member == null) {
+            throw new IllegalStateException("Unknown member in the lab seed: " + fullName);
         }
-        String[] parts = fullName.trim().split("\\s+", 2);
-        return parts.length == 2 ? findByFullName(members, parts[1] + " " + parts[0]) : null;
+        return member;
     }
 
     private Member findByFullName(List<Member> members, String fullName) {

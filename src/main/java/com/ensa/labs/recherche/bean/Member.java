@@ -8,8 +8,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 
 @Getter
@@ -37,17 +35,21 @@ public class Member {
     /** Profile picture path, relative to the upload directory (served by /api/files/get-image). */
     private String image;
 
+    /** Public contact address, shown under the member on the lab page (not the login e-mail). */
+    @Column(length = 150)
+    private String email;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private MemberAssociationType associationType = MemberAssociationType.PERMENANET;
+    private MemberAssociationType associationType = MemberAssociationType.PERMANENT;
 
     @Enumerated(EnumType.STRING)
     private MemberRoleInLab roleInLab = MemberRoleInLab.MEMBER;
 
-    @ElementCollection
-    @CollectionTable(name = "member_phd_students", joinColumns = @JoinColumn(name = "member_id"))
-    @Column(name = "phd_student")
-    private List<String> phdStudents = new ArrayList<>();
+    /** For a doctoral student: the member who supervises the thesis ("encadrant"). */
+    @ManyToOne
+    @JoinColumn(name = "encadrant_id")
+    private Member encadrant;
 
     @ManyToOne()
     @JoinColumn(name = "lab_id")

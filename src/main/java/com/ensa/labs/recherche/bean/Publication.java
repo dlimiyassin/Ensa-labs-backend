@@ -35,13 +35,40 @@ public class Publication {
     @Column(name = "author_name")
     private List<String> authors = new ArrayList<>();
 
+    // ----- article -----
+    /** Journal ("revue"). */
     private String journal;
 
-    private String conference;
+    /** Issue number ("numéro"). */
+    @Column(length = 50)
+    private String issue;
+
+    @Column(length = 50)
+    private String volume;
+
+    // ----- book -----
+    /** Publisher ("éditeur"). */
+    private String publisher;
+
+    /** Number of pages of the book. */
+    private Integer pageCount;
+
+    @Column(length = 30)
+    private String isbn;
+
+    // ----- chapter / conference paper -----
+    /** Title of the book holding the chapter, or of the conference ("titre livre / conférence"). */
+    @Column(length = 1000)
+    private String containerTitle;
+
+    // ----- article and chapter / conference: page range -----
+    @Column(length = 20)
+    private String pageStart;
+
+    @Column(length = 20)
+    private String pageEnd;
 
     private String doi;
-
-    private String pages;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "lab_id")
@@ -50,10 +77,6 @@ public class Publication {
     @ManyToOne
     @JoinColumn(name = "equipe_id")
     private Equipe equipe;
-
-    /** Web page of the publication (publisher, HAL, ResearchGate...), an alternative to the DOI. */
-    @Column(length = 1000)
-    private String link;
 
     /** Author account of the record; researchers may only update their own publications. */
     @ManyToOne

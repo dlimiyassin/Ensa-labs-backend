@@ -1,17 +1,19 @@
 package com.ensa.labs.recherche.service;
 
+import com.ensa.labs.exception.GlobalException;
 import com.ensa.labs.exception.ResourceNotFoundException;
 import com.ensa.labs.recherche.bean.Member;
+import com.ensa.labs.recherche.bean.enums.MemberAssociationType;
 import com.ensa.labs.recherche.dao.EquipeRepository;
 import com.ensa.labs.recherche.dao.LabRepository;
 import com.ensa.labs.recherche.dao.MemberRepository;
 import com.ensa.labs.recherche.dto.MemberDTO;
 import com.ensa.labs.recherche.mapper.MemberMapper;
 import com.ensa.labs.zBase.security.dao.facade.UserDao;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -47,9 +49,7 @@ public class MemberService {
         Member member = memberMapper.toEntity(dto);
         member.setId(null);
         applyRelations(member, dto);
-        Member saved = memberRepository.save(member);
-        labStructureSync.syncCommitteeSeat(saved);
-        return memberMapper.toDto(saved);
+        return memberMapper.toDto(memberRepository.save(member));
     }
 
     @Transactional
@@ -62,19 +62,19 @@ public class MemberService {
         member.setGrade(dto.grade());
         member.setSpeciality(dto.speciality());
         member.setEstablishment(dto.establishment());
+        member.setEmail(dto.email() == null || dto.email().isBlank() ? null : dto.email().trim());
         if (dto.associationType() != null) member.setAssociationType(dto.associationType());
         if (dto.roleInLab() != null) member.setRoleInLab(dto.roleInLab());
         member.setImage(dto.image());
-        member.setPhdStudents(dto.phdStudents() == null ? new ArrayList<>() : new ArrayList<>(dto.phdStudents()));
         applyRelations(member, dto);
         Member saved = memberRepository.save(member);
-        labStructureSync.syncCommitteeSeat(saved);
+        releaseSeatsNoLongerHeld(saved);
         // A newly linked account of a director / deputy director gets the director role.
         labStructureSync.syncDirectorRoles(List.of());
         return memberMapper.toDto(saved);
     }
 
-    /** Removes the member and every reference to it (lab direction, committee, teams). */
+    /** Removes the member and every reference to it (lab direction and council, supervised doctoral students, teams). */
     @Transactional
     public void delete(String id) {
         Member member = get(id);
@@ -83,10 +83,13 @@ public class MemberService {
             boolean changed = false;
             if (member.equals(lab.getDirecteur())) { lab.setDirecteur(null); changed = true; }
             if (member.equals(lab.getDirecteurAdjoint())) { lab.setDirecteurAdjoint(null); changed = true; }
-            for (var seat : lab.getComiteGestion()) {
-                if (member.equals(seat.getMember())) { seat.setMember(null); changed = true; }
-            }
+            if (lab.getConseilEnseignants().remove(member)) changed = true;
+            if (member.equals(lab.getRepresentantDoctorants())) { lab.setRepresentantDoctorants(null); changed = true; }
             if (changed) labRepository.save(lab);
+        });
+        memberRepository.findByEncadrantId(id).forEach(doctorant -> {
+            doctorant.setEncadrant(null);
+            memberRepository.save(doctorant);
         });
         equipeRepository.findByResponsableId(id).forEach(equipe -> {
             equipe.setResponsable(null);
@@ -104,12 +107,47 @@ public class MemberService {
 
     private void applyRelations(Member member, MemberDTO dto) {
         member.setLab(labRepository.findByAcronym(dto.labAcronym()).orElseThrow(() -> new ResourceNotFoundException("Lab", "acronym", dto.labAcronym())));
+        member.setEncadrant(resolveEncadrant(member, dto.encadrantId()));
         // Linking a member to an account changes its authorization scope: only a super admin may change it.
         String currentUserId = member.getUser() != null ? member.getUser().getId() : null;
         String requestedUserId = dto.userId() == null || dto.userId().isBlank() ? null : dto.userId();
         if (!Objects.equals(currentUserId, requestedUserId) && accessControlService.currentScope().isSuperAdmin()) {
             member.setUser(requestedUserId == null ? null : userDao.findById(requestedUserId).orElseThrow(() -> new ResourceNotFoundException("User", "id", requestedUserId)));
         }
+    }
+
+    /** Only a doctoral student has a supervisor, and it is a teacher-researcher of the same lab. */
+    private Member resolveEncadrant(Member member, String encadrantId) {
+        if (member.getAssociationType() != MemberAssociationType.DOCTORANT || encadrantId == null || encadrantId.isBlank()) {
+            return null;
+        }
+        Member encadrant = get(encadrantId);
+        boolean sameLab = encadrant.getLab() != null && member.getLab() != null && encadrant.getLab().getId().equals(member.getLab().getId());
+        boolean teacher = encadrant.getAssociationType() == MemberAssociationType.PERMANENT || encadrant.getAssociationType() == MemberAssociationType.ASSOCIATED;
+        if (!sameLab || !teacher || encadrant.equals(member)) {
+            throw new GlobalException(HttpStatus.BAD_REQUEST, "The supervisor must be a permanent or associated member of the same lab");
+        }
+        return encadrant;
+    }
+
+    /**
+     * A member that is no longer permanent leaves the elected council seats, one that is no longer a
+     * doctoral student stops representing them, and a member moved to another lab leaves the council of
+     * the previous one.
+     */
+    private void releaseSeatsNoLongerHeld(Member member) {
+        labRepository.findAll().forEach(lab -> {
+            boolean ownLab = member.getLab() != null && lab.getId().equals(member.getLab().getId());
+            boolean changed = false;
+            if ((!ownLab || member.getAssociationType() != MemberAssociationType.PERMANENT) && lab.getConseilEnseignants().remove(member)) {
+                changed = true;
+            }
+            if (member.equals(lab.getRepresentantDoctorants()) && (!ownLab || member.getAssociationType() != MemberAssociationType.DOCTORANT)) {
+                lab.setRepresentantDoctorants(null);
+                changed = true;
+            }
+            if (changed) labRepository.save(lab);
+        });
     }
 
     private Member get(String id) { return memberRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Member", "id", id)); }

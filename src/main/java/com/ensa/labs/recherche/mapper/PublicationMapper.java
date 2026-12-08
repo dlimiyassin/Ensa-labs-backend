@@ -1,6 +1,7 @@
 package com.ensa.labs.recherche.mapper;
 
 import com.ensa.labs.recherche.bean.Publication;
+import com.ensa.labs.recherche.bean.enums.PublicationType;
 import com.ensa.labs.recherche.dto.PublicationDTO;
 import com.ensa.labs.zBase.security.bean.User;
 import org.springframework.stereotype.Component;
@@ -19,13 +20,18 @@ public class PublicationMapper {
                 publication.getPublicationYear(),
                 publication.getAuthors(),
                 publication.getJournal(),
-                publication.getConference(),
+                publication.getIssue(),
+                publication.getVolume(),
+                publication.getPublisher(),
+                publication.getPageCount(),
+                publication.getIsbn(),
+                publication.getContainerTitle(),
+                publication.getPageStart(),
+                publication.getPageEnd(),
                 publication.getDoi(),
-                publication.getPages(),
                 publication.getLab() != null ? publication.getLab().getAcronym() : null,
                 publication.getEquipe() != null ? publication.getEquipe().getId() : null,
                 null,
-                publication.getLink(),
                 null, null, null, null, null, null, null
         );
     }
@@ -39,13 +45,18 @@ public class PublicationMapper {
                 publication.getPublicationYear(),
                 publication.getAuthors(),
                 publication.getJournal(),
-                publication.getConference(),
+                publication.getIssue(),
+                publication.getVolume(),
+                publication.getPublisher(),
+                publication.getPageCount(),
+                publication.getIsbn(),
+                publication.getContainerTitle(),
+                publication.getPageStart(),
+                publication.getPageEnd(),
                 publication.getDoi(),
-                publication.getPages(),
                 publication.getLab() != null ? publication.getLab().getAcronym() : null,
                 publication.getEquipe() != null ? publication.getEquipe().getId() : null,
                 publication.getCreatedBy() != null ? publication.getCreatedBy().getUsername() : null,
-                publication.getLink(),
                 publication.getStatus(),
                 publication.getReviewComment(),
                 displayName(publication.getCreatedBy()),
@@ -56,19 +67,38 @@ public class PublicationMapper {
         );
     }
 
-    public Publication toEntity(PublicationDTO dto) {
-        Publication publication = new Publication();
-        publication.setId(dto.id());
-        publication.setTitle(dto.title());
-        publication.setType(dto.type());
+    /** Copies the bibliographic fields, keeping only those of the publication's type. */
+    public void copyFields(PublicationDTO dto, Publication publication) {
+        PublicationType type = dto.type();
+        publication.setTitle(dto.title().trim());
+        publication.setType(type);
         publication.setPublicationYear(dto.publicationYear());
-        publication.setAuthors(dto.authors() == null ? new ArrayList<>() : new ArrayList<>(dto.authors()));
-        publication.setJournal(dto.journal());
-        publication.setConference(dto.conference());
-        publication.setDoi(dto.doi());
-        publication.setPages(dto.pages());
-        publication.setLink(dto.link());
-        return publication;
+        publication.setAuthors(dto.authors() == null ? new ArrayList<>() : new ArrayList<>(dto.authors().stream()
+                .filter(author -> author != null && !author.isBlank()).map(String::trim).toList()));
+        boolean article = type == PublicationType.ARTICLE;
+        boolean book = type == PublicationType.BOOK;
+        boolean chapter = type == PublicationType.CHAPTER_CONFERENCE;
+        publication.setJournal(article ? blankToNull(dto.journal()) : null);
+        publication.setIssue(article ? blankToNull(dto.issue()) : null);
+        publication.setVolume(article ? blankToNull(dto.volume()) : null);
+        publication.setPublisher(book ? blankToNull(dto.publisher()) : null);
+        publication.setPageCount(book ? dto.pageCount() : null);
+        publication.setIsbn(book ? blankToNull(dto.isbn()) : null);
+        publication.setContainerTitle(chapter ? blankToNull(dto.containerTitle()) : null);
+        publication.setPageStart(article || chapter ? blankToNull(dto.pageStart()) : null);
+        publication.setPageEnd(article || chapter ? blankToNull(dto.pageEnd()) : null);
+        publication.setDoi(cleanDoi(dto.doi()));
+    }
+
+    /** Stores the bare DOI ("10.xxxx/...") whatever form was typed. */
+    public static String cleanDoi(String doi) {
+        String trimmed = blankToNull(doi);
+        if (trimmed == null) return null;
+        return trimmed.replaceFirst("(?i)^https?://(dx\\.)?doi\\.org/", "").replaceFirst("(?i)^doi:\\s*", "").trim();
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private static String displayName(User user) {

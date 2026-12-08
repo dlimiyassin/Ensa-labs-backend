@@ -11,7 +11,7 @@ public final class Authorities {
     /** Scientific production of a lab: productions and theses. */
     public static final String PRODUCTION_EDITORS = "hasAnyRole('SUPER_ADMIN','LAB_DIRECTOR','TEAM_LEADER')";
     /** Publications: every role may create; updates are limited by ownership. */
-    public static final String PUBLICATION_AUTHORS = "hasAnyRole('SUPER_ADMIN','LAB_DIRECTOR','TEAM_LEADER','RESEARCHER')";
+    public static final String PUBLICATION_AUTHORS = "hasAnyRole('SUPER_ADMIN','LAB_DIRECTOR','TEAM_LEADER','RESEARCHER','DOCTORANT')";
 
     private Authorities() {
     }

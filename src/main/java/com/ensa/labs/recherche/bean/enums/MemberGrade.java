@@ -5,5 +5,7 @@ public enum MemberGrade {
     MCA,
     MCH,
     PA,
+    DOCTORANT,
+    ADMINISTRATIF,
     OTHER
 }

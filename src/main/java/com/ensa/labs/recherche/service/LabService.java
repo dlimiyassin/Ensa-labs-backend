@@ -3,10 +3,9 @@ package com.ensa.labs.recherche.service;
 import com.ensa.labs.exception.GlobalException;
 import com.ensa.labs.exception.ResourceAlreadyExistsException;
 import com.ensa.labs.exception.ResourceNotFoundException;
-import com.ensa.labs.recherche.bean.ComiteGestionMembre;
 import com.ensa.labs.recherche.bean.Lab;
 import com.ensa.labs.recherche.bean.Member;
-import com.ensa.labs.recherche.bean.enums.MemberRoleInLab;
+import com.ensa.labs.recherche.bean.enums.MemberAssociationType;
 import com.ensa.labs.recherche.dao.DepartmentRepository;
 import com.ensa.labs.recherche.dao.LabRepository;
 import com.ensa.labs.recherche.dao.MemberRepository;
@@ -23,8 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class LabService {
@@ -36,13 +33,12 @@ public class LabService {
     private final ThesisRepository thesisRepository;
     private final LabMapper labMapper;
     private final ThematiqueRechercheService thematiqueRechercheService;
-    private final ProductionService productionService;
     private final AccessControlService accessControlService;
     private final LabStructureSync labStructureSync;
 
     public LabService(LabRepository labRepository, DepartmentRepository departmentRepository, TagRepository tagRepository,
                       MemberRepository memberRepository, PublicationRepository publicationRepository, ThesisRepository thesisRepository,
-                      LabMapper labMapper, ThematiqueRechercheService thematiqueRechercheService, ProductionService productionService,
+                      LabMapper labMapper, ThematiqueRechercheService thematiqueRechercheService,
                       AccessControlService accessControlService, LabStructureSync labStructureSync) {
         this.labRepository = labRepository;
         this.departmentRepository = departmentRepository;
@@ -52,7 +48,6 @@ public class LabService {
         this.thesisRepository = thesisRepository;
         this.labMapper = labMapper;
         this.thematiqueRechercheService = thematiqueRechercheService;
-        this.productionService = productionService;
         this.accessControlService = accessControlService;
         this.labStructureSync = labStructureSync;
     }
@@ -98,7 +93,6 @@ public class LabService {
         lab.setId(null);
         applyRelations(lab, dto);
         Lab saved = labRepository.save(lab);
-        productionService.getOrCreateForLab(saved);
         labStructureSync.syncDirectorRoles(List.of());
         return labMapper.toDto(saved);
     }
@@ -117,8 +111,8 @@ public class LabService {
         lab.setAccreditationStart(dto.accreditationStart());
         lab.setAccreditationEnd(dto.accreditationEnd());
         lab.setEstablishment(dto.establishment());
-        lab.setPhone(dto.phone());
         lab.setEmail(dto.email());
+        lab.setDescription(dto.description() == null || dto.description().isBlank() ? null : dto.description().trim());
         List<Member> formerLeaders = java.util.Arrays.asList(lab.getDirecteur(), lab.getDirecteurAdjoint());
         applyRelations(lab, dto);
         Lab saved = labRepository.save(lab);
@@ -170,32 +164,42 @@ public class LabService {
         }
         lab.setDirecteur(findMember(dto.directeur() == null ? null : dto.directeur().id()));
         lab.setDirecteurAdjoint(findMember(dto.directeurAdjoint() == null ? null : dto.directeurAdjoint().id()));
-        if (dto.comiteGestion() != null) {
-            lab.setComiteGestion(new ArrayList<>(dto.comiteGestion().stream().map(c -> {
-                ComiteGestionMembre membre = new ComiteGestionMembre();
-                Member member = findMember(c.memberId());
-                membre.setMember(member);
-                String name = c.nomEnseignant();
-                if ((name == null || name.isBlank()) && member != null) {
-                    name = member.getFirstName() + " " + member.getLastName();
+        applyConseil(lab, dto);
+    }
+
+    /**
+     * Conseil du laboratoire: besides the director and the deputy, two permanent teacher-researchers
+     * of the lab elected by their peers, and one doctoral student of the lab elected by the others.
+     */
+    private void applyConseil(Lab lab, LabDTO dto) {
+        if (dto.conseilEnseignants() != null) {
+            List<Member> elected = dto.conseilEnseignants().stream()
+                    .filter(m -> m != null && m.id() != null && !m.id().isBlank())
+                    .map(m -> findMember(m.id()))
+                    .distinct()
+                    .toList();
+            if (elected.size() > 2) {
+                throw new GlobalException(HttpStatus.BAD_REQUEST, "The lab council has two elected teacher-researchers");
+            }
+            for (Member member : elected) {
+                if (!belongsTo(member, lab) || member.getAssociationType() != MemberAssociationType.PERMANENT) {
+                    throw new GlobalException(HttpStatus.BAD_REQUEST, "An elected teacher-researcher must be a permanent member of the lab");
                 }
-                membre.setNomEnseignant(name);
-                membre.setRoleComite(c.roleComite());
-                return membre;
-            }).toList()));
-            // A "management committee" member taken off the committee goes back to a plain member,
-            // so the member form and the public committee list keep saying the same thing.
-            Set<String> seated = lab.getComiteGestion().stream()
-                    .filter(seat -> seat.getMember() != null)
-                    .map(seat -> seat.getMember().getId())
-                    .collect(Collectors.toSet());
-            List.copyOf(lab.getMembers()).stream()
-                    .filter(m -> m.getRoleInLab() == MemberRoleInLab.MANAGEMENT_COMMITTEE && !seated.contains(m.getId()))
-                    .forEach(m -> {
-                        m.setRoleInLab(MemberRoleInLab.MEMBER);
-                        memberRepository.save(m);
-                    });
+                if (member.equals(lab.getDirecteur()) || member.equals(lab.getDirecteurAdjoint())) {
+                    throw new GlobalException(HttpStatus.BAD_REQUEST, "The director and the deputy already sit on the council");
+                }
+            }
+            lab.setConseilEnseignants(new ArrayList<>(elected));
         }
+        Member representant = findMember(dto.representantDoctorants() == null ? null : dto.representantDoctorants().id());
+        if (representant != null && (!belongsTo(representant, lab) || representant.getAssociationType() != MemberAssociationType.DOCTORANT)) {
+            throw new GlobalException(HttpStatus.BAD_REQUEST, "The doctoral students' representative must be a doctoral student of the lab");
+        }
+        lab.setRepresentantDoctorants(representant);
+    }
+
+    private static boolean belongsTo(Member member, Lab lab) {
+        return member.getLab() != null && lab.getId() != null && lab.getId().equals(member.getLab().getId());
     }
 
     private Member findMember(String id) {

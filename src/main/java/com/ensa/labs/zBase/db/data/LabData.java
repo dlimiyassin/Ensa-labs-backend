@@ -3,13 +3,17 @@ package com.ensa.labs.zBase.db.data;
 import com.ensa.labs.recherche.bean.enums.CollaborationType;
 import com.ensa.labs.recherche.bean.enums.MemberAssociationType;
 import com.ensa.labs.recherche.bean.enums.CollaborationScope;
+import com.ensa.labs.recherche.bean.enums.FormationLevel;
+import com.ensa.labs.recherche.bean.enums.FormationType;
+import com.ensa.labs.recherche.bean.enums.MemberGrade;
 import com.ensa.labs.recherche.bean.enums.MemberRoleInLab;
+import com.ensa.labs.recherche.bean.enums.ScientificEventType;
+import com.ensa.labs.recherche.bean.enums.ThesisStatus;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public class LabData {
-
-    public record ComiteRoleData(String nomEnseignant, List<String> roles) {}
 
     public record EquipeSeed(String name, String responsableFullName, List<String> axesRecherche, List<String> memberFullNames) {}
 
@@ -20,8 +24,8 @@ public class LabData {
             String university,
             String program,
             String establishment,
-            String phone,
             String email,
+            String description,
             int accreditationStartYear,
             int accreditationEndYear,
             String department,
@@ -29,7 +33,8 @@ public class LabData {
             String directeurAdjointFullName,
             List<String> demainesRecherche,
             List<String> axesRecherche,
-            List<ComiteRoleData> comiteGestion,
+            List<String> conseilEnseignants,
+            String representantDoctorants,
             List<EquipeSeed> equipes
     ) {}
 
@@ -43,13 +48,13 @@ public class LabData {
                     "Université Sultan Moulay Slimane",
                     "Programme de Structuration de la Recherche Scientifique",
                     "ENSA BM",
-                    "06 61 48 74 20",
                     "r.allaoui@usms.ma",
+                    "Le Laboratoire de recherche en sciences de l'ingénieur et innovation (LaRSII) – Laboratory of Research in Engineering Sciences and Innovation (LaRESI) – a pour vocation de développer des travaux de recherche interdisciplinaires à fort impact, au service de l'innovation technologique, de la durabilité et du développement territorial.",
                     2026,
                     2029,
                     "Informatique",
-                    "Allaoui Rabha",
-                    "El Alaoui Mohamed",
+                    "Rabha Allaoui",
+                    "Mohamed El Alaoui",
                     List.of(
                             "Mathématiques – Informatique et Applications",
                             "Physique et Applications",
@@ -98,16 +103,9 @@ public class LabData {
                             "E-learning et pédagogie numérique",
                             "Métiers du numérique et technologies émergentes"
                     ),
-                    List.of(
-                            new ComiteRoleData("Allaoui Rabha", List.of(
-                                    "Président du conseil du Laboratoire",
-                                    "Responsable du matériel (scientifique et informatique) et équipements du laboratoire"
-                            )),
-                            new ComiteRoleData("El Alaoui Mohamed", List.of(
-                                    "Responsable de documentation",
-                                    "Responsable des ressources humaines (adhésion des nouveaux membres, doctorants)"
-                            ))
-                    ),
+                    // Conseil du laboratoire: the two elected teacher-researchers and the doctoral students' representative
+                    List.of("Bahaa Eddine Elbaghazaoui", "Hamza Touil"),
+                    "Hajar Abdeljalili",
                     List.of()
             ),
             new LabSeed(
@@ -117,8 +115,8 @@ public class LabData {
                     "Université Sultan Moulay Slimane",
                     "Programme de Structuration de la Recherche Scientifique",
                     "Ecole Nationale des Sciences Appliquées de Beni Mellal",
-                    "06 48 65 02 44",
                     "soufianebelhouideg@usms.ma",
+                    "Le Laboratoire de Recherche en Sciences et Technologies Avancées (LRSTA) – Research Laboratory in Advanced Sciences and Technologies – a pour vocation de mener des recherches appliquées et interdisciplinaires dans les domaines de l'énergie, des matériaux, de l'agroalimentaire et des systèmes intelligents, au service de l'innovation, de la transition écologique et du développement de la région Béni Mellal-Khénifra.",
                     2026,
                     2029,
                     "Informatique",
@@ -143,27 +141,9 @@ public class LabData {
                             "Chimiométrie et agroalimentaire"
                     ),
                     List.of(),
-                    List.of(
-                            new ComiteRoleData("Soufiane BELHOUIDEG", List.of(
-                                    "Président du conseil du Laboratoire",
-                                    "Coordination scientifique et stratégique"
-                            )),
-                            new ComiteRoleData("Taj Eddine KHALILI", List.of(
-                                    "Responsable du matériel scientifique et informatique",
-                                    "Responsable des équipements du laboratoire"
-                            )),
-                            new ComiteRoleData("Aziz HIRRI", List.of(
-                                    "Responsable administratif",
-                                    "Rapports annuels",
-                                    "Rapporteur des réunions et PVs",
-                                    "Suivi des formations continues"
-                            )),
-                            new ComiteRoleData("Salwa TSOULI SARHIR", List.of(
-                                    "Responsable de la communication",
-                                    "Ouverture socio-économique",
-                                    "Organisation des événements scientifiques"
-                            ))
-                    ),
+                    // Conseil du laboratoire: the two elected teacher-researchers and the doctoral students' representative
+                    List.of("Taj Eddine Khalili", "Salwa Tsouli Sarhir"),
+                    "Abderrazzak Ait Ouaddi",
                     List.of(
                             new EquipeSeed(
                                     "Equipe de Recherche en Ingénierie des systèmes avancés et Energies (ASEE)",
@@ -186,12 +166,10 @@ public class LabData {
                                     ),
                                     List.of(
                                             "Taj Eddine Khalili",
-                                            "Sabil Mohamed",
-                                            "Kaab Mohamed",
                                             "Soufiane Belhouideg",
-                                            "Ismail Ezzaraa",
                                             "Mostapha Oulcaid",
-                                            "Soukaina Essaghir"
+                                            "Abdelhak Ouzguid"
+                                            // "Mohamed Sabil", "Mohamed Kaab", "Ismail Ezzaraa", "Soukaina Essaghir"
                                     )
                             ),
                             new EquipeSeed(
@@ -214,53 +192,72 @@ public class LabData {
                                     ),
                                     List.of(
                                             "Salwa Tsouli Sarhir",
-                                            "Siham Ourouadi",
                                             "Aziz Hirri",
-                                            "Yahya Rokni",
-                                            "Ayoub Hallouti"
+                                            "Abderrazzak Ait Ouaddi"
+                                            // "Siham Ourouadi", "Yahya Rokni", "Ayoub Hallouti"
                                     )
                             )
                     )
             )
     );
 
-    public static final List<MemberData> MAIN_MEMBERS = List.of(
-            // LaRESI
-            new MemberData("Hidki", "Rachid", "MCA", "Mécanique et énergétique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Hassoune", "Abdelilah", "MCA", "Génie Electrique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Achkari Begdouri", "Oussama", "MCA", "Energétique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Aouraghe", "Ibtissam", "MCA", "Informatique et Systèmes Intelligents", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Esswidi", "Ayoub", "MCA", "Mathématiques - informatique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Gouskir", "Mohamed", "MCA", "Informatique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Ennahbaoui", "Mohamed", "MCA", "Informatique et sécurité de l'information", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("ELbaghazaoui", "Bahaa Eddine", "MCA", "Informatique et intelligence artificielle", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("El Alaoui", "Mohamed", "MCA", "Génie Industriel", "ENSA BM", MemberRoleInLab.DIRECTEUR_ADJOINT, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Bouaouid", "Mohamed", "MCA", "Mathématique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Allaoui", "Rabha", "PES", "Informatique", "ENSA BM", MemberRoleInLab.DIRECTEUR, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Bakhadach", "Idris", "MCA", "Mathématique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Sadiki", "Hamid", "MCA", "Mathématique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LaRESI"),
-            new MemberData("Bouikhalene", "Belaid", "PES", "Mathématiques - Informatique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET,
-                    List.of("Bourzik Abdelaati", "Mohamed Amine Nebri", "Karim Farhat", "Meriem Debbagh", "Maryem Ouchella"), "LaRESI"),
-            new MemberData("Ouanan", "Hamid", "MCH", "Génie informatique", "ENSABM", MemberRoleInLab.MEMBER, MemberAssociationType.ASSOCIATED, List.of(), "LaRESI"),
-            new MemberData("Hachimi", "Abdelfattah", "MCA", "Langue et littérature française", "ENSABM", MemberRoleInLab.MEMBER, MemberAssociationType.ASSOCIATED, List.of(), "LaRESI"),
-            new MemberData("Ounachad", "Khalid", "MCA", "Informatique", "ENSABM", MemberRoleInLab.MEMBER, MemberAssociationType.ASSOCIATED, List.of(), "LaRESI"),
-            new MemberData("Tannouch", "Adil", "MCH", "Systèmes Embarquées et Intelligence Artificielle Mécatronique", "EST BM", MemberRoleInLab.MEMBER, MemberAssociationType.ASSOCIATED, List.of(), "LaRESI"),
+    private static final MemberAssociationType PERMANENT = MemberAssociationType.PERMANENT;
+    private static final MemberAssociationType ASSOCIATED = MemberAssociationType.ASSOCIATED;
+    private static final MemberAssociationType DOCTORANT = MemberAssociationType.DOCTORANT;
+    private static final MemberAssociationType ADMINISTRATIF = MemberAssociationType.ADMINISTRATIF;
+    private static final MemberRoleInLab MEMBER = MemberRoleInLab.MEMBER;
 
-            // LRSTA
-            new MemberData("Soufiane", "Belhouideg", "MCH", "Mécanique et Matériaux", "ENSA BM", MemberRoleInLab.DIRECTEUR, MemberAssociationType.PERMENANET,
-                    List.of("MOQIN E Younes", "AIT OUADDI Abderrazzak", "OUZGUID Abdelhak"), "LRSTA"),
-            new MemberData("Aziz", "Hirri", "MCH", "Chimie et Environnement", "ENSA BM", MemberRoleInLab.DIRECTEUR_ADJOINT, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Taj Eddine", "Khalili", "MCH", "Génie électrique et énergies renouvelables", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Sabil", "Mohamed", "MCA", "Astrophysique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Kaab", "Mohamed", "MCA", "Astrophysique", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Ismail", "Ezzaraa", "MCA", "Mécanique et Matériaux", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Mostapha", "Oulcaid", "MCA", "Génie Electrique - Energies renouvelable", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Soukaina", "Essaghir", "MCA", "Génie Electrique - Energie renouvelables", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Salwa", "Tsouli Sarhir", "MCA", "Biochimie et Biotechnologie", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Siham", "Ourouadi", "MCA", "Génie des procédés agro-industriels et environnement", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Yahya", "Rokni", "MCA", "Microbiologie, Biochimie et Biotechnologie", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Ayoub", "Hallouti", "MCA", "Biotechnologie et devellopement durable", "ENSA BM", MemberRoleInLab.MEMBER, MemberAssociationType.PERMENANET, List.of(), "LRSTA"),
-            new MemberData("Hasna", "Chakir", "MCA", "Langue, littérature et art en anglais", "ENSABM", MemberRoleInLab.MEMBER, MemberAssociationType.ASSOCIATED, List.of(), "LRSTA")
+    /**
+     * Seeded members, kept short on purpose: per lab the director, two permanent members (one is the
+     * deputy), the two teacher-researchers elected to the council, two associated members, the
+     * doctoral students and one administrative member. The other members are kept below as comments.
+     * E-mails follow "first letter of the first name" + "." + "last name" + "@usms.ma".
+     */
+    public static final List<MemberData> MAIN_MEMBERS = List.of(
+            // ---------------- LaRESI ----------------
+            new MemberData("Rabha", "Allaoui", MemberGrade.PES, "Informatique", "ENSA BM", "r.allaoui@usms.ma", MemberRoleInLab.DIRECTEUR, PERMANENT, null, "LaRESI"),
+            new MemberData("Mohamed", "El Alaoui", MemberGrade.MCA, "Génie Industriel", "ENSA BM", "m.elalaoui@usms.ma", MemberRoleInLab.DIRECTEUR_ADJOINT, PERMANENT, null, "LaRESI"),
+            new MemberData("Hamid", "Sadiki", MemberGrade.MCA, "Mathématique", "ENSA BM", "h.sadiki@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            new MemberData("Bahaa Eddine", "Elbaghazaoui", MemberGrade.MCA, "Informatique et intelligence artificielle", "ENSA BM", "b.elbaghazaoui@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            new MemberData("Hamza", "Touil", MemberGrade.MCA, "Informatique et systèmes embarqués", "ENSA BM", "h.touil@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            new MemberData("Hamid", "Ouanan", MemberGrade.MCH, "Génie informatique", "ENSA BM", "h.ouanan@usms.ma", MEMBER, ASSOCIATED, null, "LaRESI"),
+            new MemberData("Khalid", "Ounachad", MemberGrade.MCA, "Informatique", "ENSA BM", "k.ounachad@usms.ma", MEMBER, ASSOCIATED, null, "LaRESI"),
+            new MemberData("Hajar", "Abdeljalili", MemberGrade.DOCTORANT, "Intelligence artificielle", "ENSA BM", "h.abdeljalili@usms.ma", MEMBER, DOCTORANT, "Rabha Allaoui", "LaRESI"),
+            new MemberData("Abdelaati", "Bourzik", MemberGrade.DOCTORANT, "Mathématiques appliquées", "ENSA BM", "a.bourzik@usms.ma", MEMBER, DOCTORANT, "Hamid Sadiki", "LaRESI"),
+            new MemberData("Nadia", "El Idrissi", MemberGrade.ADMINISTRATIF, "Gestion administrative du laboratoire", "ENSA BM", "n.elidrissi@usms.ma", MEMBER, ADMINISTRATIF, null, "LaRESI"),
+            // new MemberData("Rachid", "Hidki", MemberGrade.MCA, "Mécanique et énergétique", "ENSA BM", "r.hidki@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Abdelilah", "Hassoune", MemberGrade.MCA, "Génie Electrique", "ENSA BM", "a.hassoune@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Oussama", "Achkari Begdouri", MemberGrade.MCA, "Energétique", "ENSA BM", "o.achkaribegdouri@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Ibtissam", "Aouraghe", MemberGrade.MCA, "Informatique et Systèmes Intelligents", "ENSA BM", "i.aouraghe@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Ayoub", "Esswidi", MemberGrade.MCA, "Mathématiques - informatique", "ENSA BM", "a.esswidi@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Mohamed", "Gouskir", MemberGrade.MCA, "Informatique", "ENSA BM", "m.gouskir@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Mohamed", "Ennahbaoui", MemberGrade.MCA, "Informatique et sécurité de l'information", "ENSA BM", "m.ennahbaoui@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Mohamed", "Bouaouid", MemberGrade.MCA, "Mathématique", "ENSA BM", "m.bouaouid@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Idris", "Bakhadach", MemberGrade.MCA, "Mathématique", "ENSA BM", "i.bakhadach@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Belaid", "Bouikhalene", MemberGrade.PES, "Mathématiques - Informatique", "ENSA BM", "b.bouikhalene@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
+            // new MemberData("Abdelfattah", "Hachimi", MemberGrade.MCA, "Langue et littérature française", "ENSA BM", "a.hachimi@usms.ma", MEMBER, ASSOCIATED, null, "LaRESI"),
+            // new MemberData("Adil", "Tannouch", MemberGrade.MCH, "Systèmes Embarquées et Intelligence Artificielle Mécatronique", "EST BM", "a.tannouch@usms.ma", MEMBER, ASSOCIATED, null, "LaRESI"),
+            // Former PhD students of Pr. Bouikhalene: Mohamed Amine Nebri, Karim Farhat, Meriem Debbagh, Maryem Ouchella
+
+            // ---------------- LRSTA ----------------
+            new MemberData("Soufiane", "Belhouideg", MemberGrade.MCH, "Mécanique et Matériaux", "ENSA BM", "s.belhouideg@usms.ma", MemberRoleInLab.DIRECTEUR, PERMANENT, null, "LRSTA"),
+            new MemberData("Aziz", "Hirri", MemberGrade.MCH, "Chimie et Environnement", "ENSA BM", "a.hirri@usms.ma", MemberRoleInLab.DIRECTEUR_ADJOINT, PERMANENT, null, "LRSTA"),
+            new MemberData("Mostapha", "Oulcaid", MemberGrade.MCA, "Génie Electrique - Energies renouvelables", "ENSA BM", "m.oulcaid@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            new MemberData("Taj Eddine", "Khalili", MemberGrade.MCH, "Génie électrique et énergies renouvelables", "ENSA BM", "t.khalili@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            new MemberData("Salwa", "Tsouli Sarhir", MemberGrade.MCA, "Biochimie et Biotechnologie", "ENSA BM", "s.tsoulisarhir@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            new MemberData("Hasna", "Chakir", MemberGrade.MCA, "Langue, littérature et art en anglais", "ENSA BM", "h.chakir@usms.ma", MEMBER, ASSOCIATED, null, "LRSTA"),
+            new MemberData("Karim", "Lahlou", MemberGrade.MCA, "Physique des matériaux", "FST Béni Mellal", "k.lahlou@usms.ma", MEMBER, ASSOCIATED, null, "LRSTA"),
+            new MemberData("Abderrazzak", "Ait Ouaddi", MemberGrade.DOCTORANT, "Mécanique et matériaux", "ENSA BM", "a.aitouaddi@usms.ma", MEMBER, DOCTORANT, "Soufiane Belhouideg", "LRSTA"),
+            new MemberData("Abdelhak", "Ouzguid", MemberGrade.DOCTORANT, "Énergies renouvelables", "ENSA BM", "a.ouzguid@usms.ma", MEMBER, DOCTORANT, "Soufiane Belhouideg", "LRSTA"),
+            new MemberData("Samira", "Bennani", MemberGrade.ADMINISTRATIF, "Gestion administrative du laboratoire", "ENSA BM", "s.bennani@usms.ma", MEMBER, ADMINISTRATIF, null, "LRSTA")
+            // new MemberData("Mohamed", "Sabil", MemberGrade.MCA, "Astrophysique", "ENSA BM", "m.sabil@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            // new MemberData("Mohamed", "Kaab", MemberGrade.MCA, "Astrophysique", "ENSA BM", "m.kaab@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            // new MemberData("Ismail", "Ezzaraa", MemberGrade.MCA, "Mécanique et Matériaux", "ENSA BM", "i.ezzaraa@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            // new MemberData("Soukaina", "Essaghir", MemberGrade.MCA, "Génie Electrique - Energie renouvelables", "ENSA BM", "s.essaghir@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            // new MemberData("Siham", "Ourouadi", MemberGrade.MCA, "Génie des procédés agro-industriels et environnement", "ENSA BM", "s.ourouadi@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            // new MemberData("Yahya", "Rokni", MemberGrade.MCA, "Microbiologie, Biochimie et Biotechnologie", "ENSA BM", "y.rokni@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            // new MemberData("Ayoub", "Hallouti", MemberGrade.MCA, "Biotechnologie et developpement durable", "ENSA BM", "a.hallouti@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            // Doctoral student of Pr. Belhouideg not seeded: Younes Moqine
     );
 
     // ================= COMPETENCES =================
@@ -339,28 +336,57 @@ public class LabData {
             new CollabData("Université de Nantes", "France", "Informatique, Génie civil, Calcul de structure", "Recherche scientifique – Encadrement commun de thèses", CollaborationScope.INTERNATIONAL,CollaborationType.ACADEMIC)
     );
 
+    // ================= PRODUCTION =================
+    // The two articles come from the previous data; the other records are examples showing each kind
+    // of production on the site: replace or remove them before going live.
+
     public static final List<PublicationData> PUBLICATIONS = List.of(
-            new PublicationData(
-                    "Building-integrated passive and renewable solar technologies",
-                    2024,
-                    List.of("Y. Elaouzy", "A. El Fadar"),
-                    "Sustainable Energy Technologies and Assessments",
-                    null
-            ),
-            new PublicationData(
-                    "Predicting the next word using the Markov chain model",
-                    2023,
-                    List.of("Elbaghazaoui, Bahaa Eddine"),
-                    "The Journal of Supercomputing",
-                    "10.1007/s11227-023-05125-2"
-            )
+            PublicationData.article("LaRESI", "Predicting the next word using the Markov chain model", 2023,
+                    List.of("Bahaa Eddine Elbaghazaoui"), "The Journal of Supercomputing", null, null, null, null,
+                    "10.1007/s11227-023-05125-2"),
+            PublicationData.article("LRSTA", "Building-integrated passive and renewable solar technologies", 2024,
+                    List.of("Y. Elaouzy", "A. El Fadar"), "Sustainable Energy Technologies and Assessments", null, null, null, null, null),
+            PublicationData.book("LaRESI", "Introduction à l'intelligence artificielle appliquée", 2025,
+                    List.of("Rabha Allaoui", "Hamza Touil"), "Éditions Universitaires", 240, "978-9954-0-0000-0", null),
+            PublicationData.chapter("LaRESI", "Deep learning pour la détection d'anomalies dans les réseaux industriels", 2024,
+                    List.of("Hamza Touil", "Hajar Abdeljalili", "Rabha Allaoui"),
+                    "International Conference on Intelligent Systems and Advanced Computing", "112", "121", null),
+            PublicationData.chapter("LRSTA", "Optimisation énergétique des serres agricoles par capteurs connectés", 2025,
+                    List.of("Taj Eddine Khalili", "Abdelhak Ouzguid"),
+                    "Smart Agriculture and Renewable Energy", "45", "58", null)
     );
 
     public static final List<ThesisData> THESES = List.of(
-            new ThesisData(
-                    "Ouassam Elhoucine",
-                    "Méthodes Heuristiques et Intelligence Artificielle",
-                    "Pr. Belaid Bouikhalene"
-            )
+            new ThesisData("LaRESI", "Elhoucine Ouassam", "Méthodes heuristiques et intelligence artificielle",
+                    "Pr. Belaid Bouikhalene", ThesisStatus.DEFENDED, 2019, LocalDate.of(2024, 7, 12)),
+            new ThesisData("LaRESI", "Hajar Abdeljalili", "Apprentissage profond pour la détection d'anomalies dans les systèmes industriels",
+                    "Pr. Rabha Allaoui", ThesisStatus.ONGOING, 2023, null),
+            new ThesisData("LaRESI", "Abdelaati Bourzik", "Modélisation mathématique et optimisation des réseaux de transport",
+                    "Pr. Hamid Sadiki", ThesisStatus.ONGOING, 2022, null),
+            new ThesisData("LRSTA", "Abderrazzak Ait Ouaddi", "Caractérisation mécanique des matériaux composites biosourcés",
+                    "Pr. Soufiane Belhouideg", ThesisStatus.ONGOING, 2022, null),
+            new ThesisData("LRSTA", "Abdelhak Ouzguid", "Stockage de l'énergie solaire pour l'irrigation agricole",
+                    "Pr. Soufiane Belhouideg", ThesisStatus.ONGOING, 2023, null)
+    );
+
+    public static final List<EventData> EVENTS = List.of(
+            new EventData("LaRESI", "Journée d'étude : intelligence artificielle et innovation territoriale", ScientificEventType.STUDY_DAY,
+                    LocalDate.of(2026, 3, 18), null, "ENSA Béni Mellal", "LaRESI",
+                    "Présentations des travaux du laboratoire et table ronde avec les partenaires socio-économiques."),
+            new EventData("LaRESI", "Workshop : apprentissage profond appliqué", ScientificEventType.WORKSHOP,
+                    LocalDate.of(2026, 5, 6), LocalDate.of(2026, 5, 7), "ENSA Béni Mellal", "Hamza Touil, Bahaa Eddine Elbaghazaoui",
+                    "Ateliers pratiques destinés aux doctorants et aux étudiants de master."),
+            new EventData("LRSTA", "Séminaire : énergies renouvelables et agriculture durable", ScientificEventType.SEMINAR,
+                    LocalDate.of(2026, 4, 22), null, "ENSA Béni Mellal", "LRSTA",
+                    "Séminaire sur les applications des énergies renouvelables au secteur agricole de la région.")
+    );
+
+    public static final List<FormationData> FORMATIONS = List.of(
+            new FormationData("LaRESI", "Initiation à la science des données", FormationType.FORMATION_CONTINUE, FormationLevel.LICENCE,
+                    "Science des données", "40 heures", "Formation destinée aux professionnels souhaitant découvrir l'analyse de données et l'apprentissage automatique."),
+            new FormationData("LaRESI", "Atelier rédaction scientifique", FormationType.ATELIER, FormationLevel.DOCTORAT,
+                    "Méthodologie de la recherche", "2 jours", "Atelier pour les doctorants : structure d'un article, choix de la revue, réponse aux relecteurs."),
+            new FormationData("LRSTA", "Énergies renouvelables et efficacité énergétique", FormationType.FORMATION_INITIALE, FormationLevel.MASTER,
+                    "Énergies renouvelables", "2 ans", "Formation adossée au laboratoire couvrant le solaire, l'éolien, le stockage et l'efficacité énergétique.")
     );
 }

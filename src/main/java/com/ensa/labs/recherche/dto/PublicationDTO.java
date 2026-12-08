@@ -7,13 +7,17 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
+ * Bibliographic fields depend on the type: an ARTICLE uses journal, issue, volume and the page
+ * range; a BOOK uses publisher, pageCount and isbn; a CHAPTER_CONFERENCE uses containerTitle
+ * (title of the book or of the conference) and the page range. Fields of the other types are
+ * cleared when saved.
+ * <p>
  * Review fields ({@code status} to {@code canReview}) are read-only: they are set by the
  * server and ignored on create / update. Public endpoints never expose them.
  *
@@ -29,14 +33,19 @@ public record PublicationDTO(
         @NotNull PublicationType type,
         @Min(1900) @Max(2100) Integer publicationYear,
         List<String> authors,
-        String journal,
-        String conference,
+        @Size(max = 255) String journal,
+        @Size(max = 50) String issue,
+        @Size(max = 50) String volume,
+        @Size(max = 255) String publisher,
+        @Min(1) @Max(100000) Integer pageCount,
+        @Size(max = 30) String isbn,
+        @Size(max = 1000) String containerTitle,
+        @Size(max = 20) String pageStart,
+        @Size(max = 20) String pageEnd,
         @Size(max = 255) String doi,
-        String pages,
         @NotBlank String labAcronym,
         String equipeId,
         String createdBy,
-        @Size(max = 1000) @Pattern(regexp = "^https?://\\S+$", message = "must be a web address starting with http:// or https://") String link,
         PublicationStatus status,
         String reviewComment,
         String createdByName,

@@ -38,8 +38,11 @@ public class Lab {
     private LocalDate accreditationStart;
     private LocalDate accreditationEnd;
     private String establishment;
-    private String phone;
     private String email;
+
+    /** Presentation paragraph shown in the "À propos" section of the public lab page. */
+    @Column(length = 4000)
+    private String description;
 
     @ManyToOne
     @JoinColumn(name = "directeur_id")
@@ -67,12 +70,16 @@ public class Lab {
     @OneToMany(mappedBy = "lab")
     private Set<Competence> competences = new HashSet<>();
 
-    @OneToOne(mappedBy = "lab", cascade = CascadeType.ALL)
-    private Production production;
+    // Conseil du laboratoire: director and deputy (above), two permanent teacher-researchers
+    // elected by their peers, and one representative of the doctoral students.
+    @ManyToMany
+    @OrderColumn(name = "seat")
+    @JoinTable(name = "lab_conseil_enseignants", joinColumns = @JoinColumn(name = "lab_id"), inverseJoinColumns = @JoinColumn(name = "member_id"))
+    private List<Member> conseilEnseignants = new ArrayList<>();
 
-    @ElementCollection
-    @CollectionTable(name = "lab_comite_gestion", joinColumns = @JoinColumn(name = "lab_id"))
-    private List<ComiteGestionMembre> comiteGestion = new ArrayList<>();
+    @ManyToOne
+    @JoinColumn(name = "representant_doctorants_id")
+    private Member representantDoctorants;
 
     @ManyToOne
     @JoinColumn(name = "department_id")

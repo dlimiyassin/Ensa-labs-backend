@@ -10,4 +10,5 @@ public interface MemberRepository extends JpaRepository<Member, String> {
     Optional<Member> findByLabIdAndFirstNameIgnoreCaseAndLastNameIgnoreCase(String labId, String firstName, String lastName);
     Optional<Member> findByUserId(String userId);
     List<Member> findByLabAcronym(String acronym);
+    List<Member> findByEncadrantId(String encadrantId);
 }
