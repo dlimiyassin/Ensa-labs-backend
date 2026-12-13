@@ -34,3 +34,6 @@ build/
 
 ### Uploaded images
 uploads/
+
+### Local secrets (CIN of the staff list, never committed) ###
+/secrets/

@@ -73,7 +73,7 @@ public class DatabaseSeeder implements CommandLineRunner {
     }
 
     /**
-     * Roles and the admin account are ensured on every start. The lab content (members, labs,
+     * Roles and the super administrators are ensured on every start. The lab content (members, labs,
      * teams, resources, productions...) is seeded only into an empty database: once it exists it
      * is managed from the dashboard, and re-seeding would duplicate records or revert edits.
      */
@@ -82,12 +82,13 @@ public class DatabaseSeeder implements CommandLineRunner {
     public void run(String... args) {
 
         var roles = roleSeeder.seed();
-        userSeeder.seedAdmin(roles);
+        userSeeder.seedSuperAdmins(roles);
 
         List<Lab> labs;
         boolean initialCatalog = demoDataEnabled && labRepository.count() == 0;
         if (initialCatalog) {
             memberSeeder.seed(roles);
+            userSeeder.seedStaffAccounts(roles);
             labs = labSeeder.seed();
             for (var lab : labs) {
                 researchSeeder.seed(lab);
