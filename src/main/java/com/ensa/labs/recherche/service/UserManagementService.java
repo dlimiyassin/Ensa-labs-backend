@@ -11,7 +11,7 @@ import com.ensa.labs.recherche.mapper.UserMapper;
 import com.ensa.labs.zBase.security.bean.User;
 import com.ensa.labs.zBase.security.dao.facade.RoleDao;
 import com.ensa.labs.zBase.security.dao.facade.UserDao;
-import com.ensa.labs.zBase.testing.TestProfileAccess;
+import com.ensa.labs.zBase.security.utils.SecurityUtil;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -49,24 +49,13 @@ public class UserManagementService {
     }
 
     public List<UserDTO> findAll() {
-        boolean testSession = isTestSession();
         return userDao.findAll().stream()
-                .filter(account -> !testSession || TestProfileAccess.isTestAccount(account.getUsername()))
                 .map(userMapper::toDto)
                 .toList();
     }
 
     public UserDTO findById(String id) {
-        User account = get(id);
-        if (isTestSession() && !TestProfileAccess.isTestAccount(account.getUsername())) {
-            throw new ResourceNotFoundException("User", "id", id);
-        }
-        return userMapper.toDto(account);
-    }
-
-    private boolean isTestSession() {
-        return accessControlService.currentUser()
-                .map(account -> TestProfileAccess.isTestAccount(account.getUsername())).orElse(false);
+        return userMapper.toDto(get(id));
     }
 
     @Transactional
@@ -152,8 +141,8 @@ public class UserManagementService {
     }
 
     private void assertUnique(UserDTO dto, String currentId) {
-        if (TestProfileAccess.isTestAccount(dto.username())) {
-            throw new GlobalException(HttpStatus.BAD_REQUEST, "This username is reserved for test profiles");
+        if (SecurityUtil.isRetiredUsername(dto.username())) {
+            throw new GlobalException(HttpStatus.BAD_REQUEST, "This username is reserved");
         }
         userDao.findByUsername(dto.username())
                 .filter(other -> !other.getId().equals(currentId))

@@ -7,14 +7,12 @@ import com.ensa.labs.recherche.bean.Publication;
 import com.ensa.labs.recherche.bean.enums.PublicationStatus;
 import com.ensa.labs.recherche.dao.EquipeRepository;
 import com.ensa.labs.recherche.dao.MemberRepository;
-import com.ensa.labs.recherche.dao.LabRepository;
 import com.ensa.labs.zBase.security.bean.User;
 import com.ensa.labs.zBase.security.constant.Roles;
 import com.ensa.labs.zBase.security.dao.facade.UserDao;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -37,8 +35,7 @@ class AccessControlServiceTest {
     private final UserDao userDao = mock(UserDao.class);
     private final MemberRepository memberRepository = mock(MemberRepository.class);
     private final EquipeRepository equipeRepository = mock(EquipeRepository.class);
-    private final LabRepository labRepository = mock(LabRepository.class);
-    private final AccessControlService service = new AccessControlService(userDao, memberRepository, equipeRepository, labRepository, true);
+    private final AccessControlService service = new AccessControlService(userDao, memberRepository, equipeRepository, true);
 
     private Lab laresi;
     private Lab lrsta;
@@ -93,14 +90,15 @@ class AccessControlServiceTest {
     }
 
     @Test
-    void secondTestLeaderUsesAnExistingTeamWithoutASeparateLab() {
-        signIn("ensa-test-team-leader-b", null, Roles.TEAM_LEADER);
-        when(equipeRepository.findAll(Sort.by("id"))).thenReturn(List.of(laresiTeam));
+    void teamLeaderWithoutMembershipHasNoLabOrTeams() {
+        signIn("unassigned", null, Roles.TEAM_LEADER);
 
         var scope = service.currentScope();
-        assertThat(scope.labAcronym()).isEqualTo("LaRESI");
-        assertThat(scope.ledEquipeIds()).containsExactly("team-1");
-        assertThat(scope.member()).isNull();
+        assertThat(scope.labAcronym()).isNull();
+        assertThat(scope.ledEquipeIds()).isEmpty();
+        assertThat(service.canReviewPublication(scope, "LaRESI", "team-1")).isFalse();
+        assertThatThrownBy(() -> service.assertCanCreatePublication("LaRESI", "team-1"))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
@@ -164,7 +162,7 @@ class AccessControlServiceTest {
 
     @Test
     void everythingAllowedWhenSecurityIsDisabled() {
-        AccessControlService open = new AccessControlService(userDao, memberRepository, equipeRepository, labRepository, false);
+        AccessControlService open = new AccessControlService(userDao, memberRepository, equipeRepository, false);
 
         assertThatCode(() -> open.assertCanManageLab("LRSTA")).doesNotThrowAnyException();
     }

@@ -10,10 +10,10 @@ import com.ensa.labs.zBase.security.dao.facade.UserDao;
 import com.ensa.labs.zBase.security.service.facade.AuthService;
 import com.ensa.labs.zBase.security.service.facade.UserService;
 import com.ensa.labs.zBase.security.utils.JWTHelper;
+import com.ensa.labs.zBase.security.utils.SecurityUtil;
 import com.ensa.labs.zBase.security.ws.dto.JWTAuthResponse;
 import com.ensa.labs.zBase.security.ws.dto.LoginDto;
 import com.ensa.labs.zBase.security.ws.dto.RegisterDto;
-import com.ensa.labs.zBase.testing.TestProfileAccess;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -40,18 +40,16 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JWTHelper jwtHelper;
     private final UserService userService;
-    private final TestProfileAccess testProfileAccess;
 
     public AuthServiceImpl(UserDao userDao, RoleDao roleDao, PasswordEncoder passwordEncoder,
                            AuthenticationManager authenticationManager, JWTHelper jwtHelper,
-                           UserService userService, TestProfileAccess testProfileAccess) {
+                           UserService userService) {
         this.userDao = userDao;
         this.roleDao = roleDao;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtHelper = jwtHelper;
         this.userService = userService;
-        this.testProfileAccess = testProfileAccess;
     }
 
     @Override
@@ -69,7 +67,9 @@ public class AuthServiceImpl implements AuthService {
                     username = matches.getFirst().getUsername();
                 }
             }
-            testProfileAccess.requireAccountAccess(username);
+            if (SecurityUtil.isRetiredUsername(username)) {
+                throw new BadCredentialsException("Username or Password incorrect");
+            }
             authenticate = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(username, loginDto.getPassword()));
         } catch (AuthenticationException e) {
@@ -89,7 +89,6 @@ public class AuthServiceImpl implements AuthService {
         } catch (JWTVerificationException e) {
             throw new BadCredentialsException("Invalid or expired refresh token");
         }
-        testProfileAccess.requireAccountAccess(username);
         User user = userDao.findByUsername(username)
                 .orElseThrow(() -> new BadCredentialsException("Invalid or expired refresh token"));
         if (!user.isEnabled() || user.getStatus() == UserStatus.BLOQUE) {
@@ -101,8 +100,8 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public String register(RegisterDto registerDto) {
-        if (TestProfileAccess.isTestAccount(registerDto.getUsername())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This username is reserved for test profiles");
+        if (SecurityUtil.isRetiredUsername(registerDto.getUsername())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This username is reserved");
         }
         if (userDao.findByUsername(registerDto.getUsername()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already exists");

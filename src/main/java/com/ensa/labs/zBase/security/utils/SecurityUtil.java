@@ -6,8 +6,17 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 
 import java.security.SecureRandom;
+import java.util.regex.Pattern;
 
 public class SecurityUtil {
+
+    // Retire the eight former shared identities, including credentials and tokens issued before upgrade.
+    private static final Pattern RETIRED_USERNAME =
+            Pattern.compile("ensa-test-(super-admin|lab-director|team-leader|researcher)-[ab]");
+
+    public static boolean isRetiredUsername(String username) {
+        return username != null && RETIRED_USERNAME.matcher(username).matches();
+    }
 
     public static String getAuthenticatedUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

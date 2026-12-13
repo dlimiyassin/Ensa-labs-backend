@@ -103,10 +103,7 @@ public class AccountService {
         AccessControlService.Scope scope = accessControlService.currentScope();
         String lab = requestedLab != null && !requestedLab.isBlank() ? requestedLab
                 : scope.isSuperAdmin() ? null : scope.labAcronym();
-        if (scope.isTestAccount() && !scope.isSuperAdmin()) {
-            lab = scope.labAcronym();
-        }
-        long pendingReviews = scope.isTestAccount() ? 0 : publicationRepository.findAll().stream()
+        long pendingReviews = publicationRepository.findAll().stream()
                 .filter(p -> p.getStatus() == PublicationStatus.PENDING)
                 .filter(p -> accessControlService.canReviewPublication(scope,
                         p.getLab() != null ? p.getLab().getAcronym() : null,

@@ -36,6 +36,16 @@ class JWTHelperTest {
     }
 
     @Test
+    void rejectsPreviouslyIssuedTokensForRetiredAccounts() {
+        String username = "ensa-test-super-admin-a";
+        String access = helper.generateAccessToken(username, List.of("ROLE_SUPER_ADMIN"));
+        String refresh = helper.generateRefreshToken(username);
+
+        assertThatThrownBy(() -> helper.verify(access, ACCESS_TOKEN_TYPE)).isInstanceOf(JWTVerificationException.class);
+        assertThatThrownBy(() -> helper.verify(refresh, REFRESH_TOKEN_TYPE)).isInstanceOf(JWTVerificationException.class);
+    }
+
+    @Test
     void tokenSignedWithAnotherSecretIsRejected() {
         JWTHelper other = new JWTHelper("another-secret-with-at-least-32-characters!!", "ensa-labs", 60_000, 120_000);
         String foreign = other.generateAccessToken("admin", List.of("ROLE_SUPER_ADMIN"));

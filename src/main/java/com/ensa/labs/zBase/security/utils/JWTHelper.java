@@ -66,6 +66,9 @@ public class JWTHelper {
         if (!expectedType.equals(type)) {
             throw new JWTVerificationException("Unexpected token type");
         }
+        if (SecurityUtil.isRetiredUsername(decoded.getSubject())) {
+            throw new JWTVerificationException("Retired account");
+        }
         return decoded;
     }
 
