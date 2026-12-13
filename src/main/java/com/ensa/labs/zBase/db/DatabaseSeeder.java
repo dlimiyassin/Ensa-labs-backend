@@ -16,7 +16,12 @@ import java.util.Map;
 @Component
 public class DatabaseSeeder implements CommandLineRunner {
 
-    @Value("${ENSA_ENABLE_DEMO_DATA:false}")
+    /**
+     * Fills an empty database with the labs, members and accounts. On by default so a local start
+     * on an empty database is ready to use; it never touches a database that already has labs.
+     * Production sets ENSA_ENABLE_DEMO_DATA=false.
+     */
+    @Value("${ENSA_ENABLE_DEMO_DATA:true}")
     private boolean demoDataEnabled;
 
     private final RoleSeeder roleSeeder;
