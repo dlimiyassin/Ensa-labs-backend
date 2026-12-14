@@ -26,7 +26,7 @@ public class JWTHelper {
                      @Value("${app.security.jwt.issuer:ensa-labs}") String issuer,
                      @Value("${app.security.jwt.access-token-expiration-ms}") long accessTokenExpirationMs,
                      @Value("${app.security.jwt.refresh-token-expiration-ms}") long refreshTokenExpirationMs) {
-        if (secret == null || secret.length() < 32) {
+        if (secret == null || secret.strip().length() < 32) {
             throw new IllegalStateException("app.security.jwt.secret must be at least 32 characters long");
         }
         this.algorithm = Algorithm.HMAC256(secret);

@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * Initial passwords of the seeded accounts: the holder's CIN when it is known, otherwise
- * {@link #DEFAULT_PASSWORD}.
+ * the configured shared password.
  * <p>
  * The CINs are personal data and this repository is public, so they are read from a local file,
  * never committed: {@code ENSA_STAFF_CIN_FILE} (default {@code secrets/profs-cin.csv}, relative to
@@ -27,14 +27,17 @@ import java.util.Map;
 public class SeedCredentials {
 
     /** Password of a seeded account whose CIN is unknown. */
-    public static final String DEFAULT_PASSWORD = "ChangeMe123!";
+    private final String defaultPassword;
 
     private static final Logger log = LoggerFactory.getLogger(SeedCredentials.class);
 
     private final Map<String, String> cinByEmail = new HashMap<>();
     private final Map<String, String> cinByName = new HashMap<>();
 
-    public SeedCredentials(@Value("${ENSA_STAFF_CIN_FILE:secrets/profs-cin.csv}") String file) {
+    public SeedCredentials(@Value("${ENSA_STAFF_CIN_FILE:secrets/profs-cin.csv}") String file,
+                           @Value("${ENSA_DEFAULT_PASSWORD}") String defaultPassword) {
+        if (defaultPassword.isBlank()) throw new IllegalStateException("ENSA_DEFAULT_PASSWORD is required");
+        this.defaultPassword = defaultPassword;
         Path path = Path.of(file);
         if (!Files.isRegularFile(path)) {
             log.warn("Staff CIN file not found ({}): seeded accounts get the default password", path.toAbsolutePath());
@@ -63,7 +66,7 @@ public class SeedCredentials {
 
     /** The CIN when known, otherwise the default password. */
     public String initialPassword(String cin) {
-        return cin == null || cin.isBlank() ? DEFAULT_PASSWORD : cin;
+        return cin == null || cin.isBlank() ? defaultPassword : cin;
     }
 
     private static String key(String value) {

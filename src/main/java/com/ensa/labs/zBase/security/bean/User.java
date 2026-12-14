@@ -2,6 +2,7 @@ package com.ensa.labs.zBase.security.bean;
 
 import com.ensa.labs.zBase.security.bean.enums.UserStatus;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -49,6 +50,15 @@ public class User {
 
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Instant lastLogin;
+
+    @JsonIgnore
+    private Integer failedLogins;
+
+    @JsonIgnore
+    private Instant loginWindowStart;
+
+    @JsonIgnore
+    private Instant loginBlockedUntil;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(

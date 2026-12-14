@@ -63,6 +63,7 @@ class JWTHelperTest {
 
     @Test
     void shortSecretIsRefused() {
+        assertThatThrownBy(() -> new JWTHelper(" ".repeat(64), "test", 1, 1)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new JWTHelper("too-short", "ensa-labs", 1, 1)).isInstanceOf(IllegalStateException.class);
     }
 

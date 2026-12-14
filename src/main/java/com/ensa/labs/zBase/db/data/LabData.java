@@ -213,17 +213,16 @@ public class LabData {
     private static final MemberAssociationType PERMANENT = MemberAssociationType.PERMANENT;
     private static final MemberAssociationType ASSOCIATED = MemberAssociationType.ASSOCIATED;
     private static final MemberAssociationType DOCTORANT = MemberAssociationType.DOCTORANT;
-    private static final MemberAssociationType ADMINISTRATIF = MemberAssociationType.ADMINISTRATIF;
     private static final MemberRoleInLab MEMBER = MemberRoleInLab.MEMBER;
 
     /**
      * Lab members. LaRESI: its permanent members and one doctoral student, with the details of the
-     * staff list ({@link StaffData}). LRSTA: unchanged apart from its director and deputy.
-     * Every professor of the staff list also gets an account, in a lab or not (UserSeeder).
+     * staff list. LRSTA: unchanged apart from its director and deputy.
+     * Only lab members receive researcher or doctoral accounts.
      */
     public static final List<MemberData> MAIN_MEMBERS = List.of(
             // ---------------- LaRESI ----------------
-            // Membres permanents (no associated members); details from the staff list (StaffData)
+            // Membres permanents (no associated members); details from the staff list
             new MemberData("Rabha", "Allaoui", MemberGrade.PES, "Informatique", "ENSA BM", "r.allaoui@usms.ma", MemberRoleInLab.DIRECTEUR, PERMANENT, null, "LaRESI"),
             new MemberData("Mohamed", "El Alaoui", MemberGrade.MCA, "Génie Industriel", "ENSA BM", "m.elalaoui@usms.ma", MemberRoleInLab.DIRECTEUR_ADJOINT, PERMANENT, null, "LaRESI"),
             new MemberData("Oussama", "Achkari Begdouri", MemberGrade.MCA, "Energétique", "ENSA BM", "o.achkaribegdouri@usms.ma", MEMBER, PERMANENT, null, "LaRESI"),
@@ -250,15 +249,7 @@ public class LabData {
             new MemberData("Hasnaa", "Chakir", MemberGrade.MCA, "Langue, littérature et art en anglais", "ENSA BM", "h.chakir@usms.ma", MEMBER, ASSOCIATED, null, "LRSTA"),
             new MemberData("Karim", "Lahlou", MemberGrade.MCA, "Physique des matériaux", "FST Béni Mellal", "k.lahlou@usms.ma", MEMBER, ASSOCIATED, null, "LRSTA"),
             new MemberData("Abderrazzak", "Ait Ouaddi", MemberGrade.DOCTORANT, "Mécanique et matériaux", "ENSA BM", "a.aitouaddi@usms.ma", MEMBER, DOCTORANT, "Soufiane Belhouideg", "LRSTA"),
-            new MemberData("Abdelhak", "Ouzguid", MemberGrade.DOCTORANT, "Énergies renouvelables", "ENSA BM", "a.ouzguid@usms.ma", MEMBER, DOCTORANT, "Soufiane Belhouideg", "LRSTA"),
-            new MemberData("Samira", "Bennani", MemberGrade.ADMINISTRATIF, "Gestion administrative du laboratoire", "ENSA BM", "s.bennani@usms.ma", MEMBER, ADMINISTRATIF, null, "LRSTA")
-            // new MemberData("Mohamed", "Sabil", MemberGrade.MCA, "Astrophysique", "ENSA BM", "m.sabil@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
-            // new MemberData("Mohamed", "Kaab", MemberGrade.MCA, "Astrophysique", "ENSA BM", "m.kaab@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
-            // new MemberData("Ismail", "Ezzaraa", MemberGrade.MCA, "Mécanique et Matériaux", "ENSA BM", "i.ezzaraa@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
-            // new MemberData("Soukaina", "Essaghir", MemberGrade.MCA, "Génie Electrique - Energie renouvelables", "ENSA BM", "s.essaghir@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
-            // new MemberData("Siham", "Ourouadi", MemberGrade.MCA, "Génie des procédés agro-industriels et environnement", "ENSA BM", "s.ourouadi@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
-            // new MemberData("Yahya", "Rokni", MemberGrade.MCA, "Microbiologie, Biochimie et Biotechnologie", "ENSA BM", "y.rokni@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
-            // new MemberData("Ayoub", "Hallouti", MemberGrade.MCA, "Biotechnologie et developpement durable", "ENSA BM", "a.hallouti@usms.ma", MEMBER, PERMANENT, null, "LRSTA"),
+            new MemberData("Abdelhak", "Ouzguid", MemberGrade.DOCTORANT, "Énergies renouvelables", "ENSA BM", "a.ouzguid@usms.ma", MEMBER, DOCTORANT, "Soufiane Belhouideg", "LRSTA")
             // Doctoral student of Pr. Belhouideg not seeded: Younes Moqine
     );
 

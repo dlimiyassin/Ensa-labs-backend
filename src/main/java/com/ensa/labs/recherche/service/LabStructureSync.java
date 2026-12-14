@@ -2,12 +2,15 @@ package com.ensa.labs.recherche.service;
 
 import com.ensa.labs.recherche.bean.Lab;
 import com.ensa.labs.recherche.bean.Member;
+import com.ensa.labs.exception.GlobalException;
+import com.ensa.labs.recherche.dao.EquipeRepository;
 import com.ensa.labs.recherche.dao.LabRepository;
 import com.ensa.labs.zBase.security.bean.Role;
 import com.ensa.labs.zBase.security.bean.User;
 import com.ensa.labs.zBase.security.constant.Roles;
 import com.ensa.labs.zBase.security.dao.facade.RoleDao;
 import com.ensa.labs.zBase.security.dao.facade.UserDao;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,7 +18,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -26,10 +28,12 @@ import java.util.Set;
 public class LabStructureSync {
 
     private final LabRepository labRepository;
+    private final EquipeRepository equipeRepository;
     private final UserDao userDao;
     private final RoleDao roleDao;
 
-    public LabStructureSync(LabRepository labRepository, UserDao userDao, RoleDao roleDao) {
+    public LabStructureSync(LabRepository labRepository, EquipeRepository equipeRepository, UserDao userDao, RoleDao roleDao) {
+        this.equipeRepository = equipeRepository;
         this.labRepository = labRepository;
         this.userDao = userDao;
         this.roleDao = roleDao;
@@ -54,7 +58,7 @@ public class LabStructureSync {
         Set<String> leaderUserIds = new HashSet<>();
         for (Lab lab : labRepository.findAll()) {
             for (Member leader : Arrays.asList(lab.getDirecteur(), lab.getDirecteurAdjoint())) {
-                if (leader != null && leader.getUser() != null) {
+                if (LeadershipEligibility.eligible(leader, lab) && leader.getUser() != null) {
                     leaderUserIds.add(leader.getUser().getId());
                     grant(leader.getUser(), role);
                 }
@@ -63,6 +67,24 @@ public class LabStructureSync {
         for (Member former : formerLeaders) {
             if (former != null && former.getUser() != null && !leaderUserIds.contains(former.getUser().getId())) {
                 revoke(former.getUser(), role);
+            }
+        }
+    }
+
+    /** Manual role grants and changes of the linked member must agree with the actual appointment. */
+    void validateAccountRoles(User user, Member member) {
+        if (user == null) return;
+        Lab lab = member == null ? null : member.getLab();
+        for (Role role : user.getRoles()) {
+            if (Roles.LAB_DIRECTOR.equals(role.getName()) &&
+                    (!LeadershipEligibility.eligible(member, lab) || !LeadershipEligibility.holdsSeat(member, lab))) {
+                throw new GlobalException(HttpStatus.BAD_REQUEST, "Le compte doit être lié au directeur ou à son adjoint.");
+            }
+            if (Roles.TEAM_LEADER.equals(role.getName()) &&
+                    (!LeadershipEligibility.eligible(member, lab) || member.getId() == null
+                            || equipeRepository.findByResponsableId(member.getId()).stream()
+                            .noneMatch(team -> LeadershipEligibility.eligible(member, team.getLab())))) {
+                throw new GlobalException(HttpStatus.BAD_REQUEST, "Le compte doit être lié à un responsable d’équipe du laboratoire.");
             }
         }
     }

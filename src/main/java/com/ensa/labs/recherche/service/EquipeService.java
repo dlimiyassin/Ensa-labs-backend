@@ -94,6 +94,7 @@ public class EquipeService {
         }
         Member responsable = dto.responsable() == null || dto.responsable().id() == null ? null
                 : memberRepository.findById(dto.responsable().id()).orElseThrow(() -> new ResourceNotFoundException("Member", "id", dto.responsable().id()));
+        LeadershipEligibility.validate(responsable, equipe.getLab());
         equipe.setResponsable(responsable);
         var members = dto.members() == null ? new HashSet<Member>() : new HashSet<>(dto.members().stream()
                 .filter(m -> m.id() != null)

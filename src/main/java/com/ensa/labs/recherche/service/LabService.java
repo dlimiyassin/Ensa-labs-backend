@@ -163,8 +163,11 @@ public class LabService {
                     .map(t -> tagRepository.findById(t.id()).orElseThrow(() -> new ResourceNotFoundException("Tag", "id", t.id())))
                     .toList()));
         }
-        lab.setDirecteur(findMember(dto.directeur() == null ? null : dto.directeur().id()));
-        lab.setDirecteurAdjoint(findMember(dto.directeurAdjoint() == null ? null : dto.directeurAdjoint().id()));
+        Member director = findMember(dto.directeur() == null ? null : dto.directeur().id());
+        Member deputy = findMember(dto.directeurAdjoint() == null ? null : dto.directeurAdjoint().id());
+        LeadershipEligibility.validateDirectors(lab, director, deputy);
+        lab.setDirecteur(director);
+        lab.setDirecteurAdjoint(deputy);
         applyConseil(lab, dto);
     }
 

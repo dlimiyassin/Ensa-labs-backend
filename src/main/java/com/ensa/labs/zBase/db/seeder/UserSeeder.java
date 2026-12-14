@@ -17,7 +17,7 @@ import java.util.Set;
 
 /**
  * Login accounts of the seed. Username: the local part of the e-mail ("r.allaoui"); initial
- * password: the CIN when known, otherwise {@link SeedCredentials#DEFAULT_PASSWORD}.
+ * password: the CIN when known, otherwise the configured default.
  * An existing account is never overwritten (its password in particular).
  */
 @Component
@@ -48,13 +48,6 @@ public class UserSeeder {
         User user = findOrCreate(data.firstName(), data.lastName(), data.email(), role);
         grant(user, role);   // a super administrator who is also a lab member keeps both roles
         return user;
-    }
-
-    /** One researcher account per professor of the staff list (those already created are kept). */
-    public void seedStaffAccounts(Map<String, Role> roles) {
-        for (StaffData.Prof prof : StaffData.ENSA_PROFS) {
-            findOrCreate(prof.firstName(), prof.lastName(), prof.email(), roles.get(Roles.RESEARCHER));
-        }
     }
 
     private User findOrCreate(String firstName, String lastName, String email, Role role) {

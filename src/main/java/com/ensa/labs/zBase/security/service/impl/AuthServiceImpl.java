@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -53,28 +54,31 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional(noRollbackFor = BadCredentialsException.class)
     public JWTAuthResponse login(LoginDto loginDto) {
+        String identifier = loginDto.getUsername().strip();
+        String username = identifier;
+        if (identifier.contains("@")) {
+            List<UserDao.LoginName> matches = userDao.findFirst2ByEmailIgnoreCase(identifier);
+            if (matches.size() > 1) throw invalidLogin();
+            if (!matches.isEmpty()) username = matches.getFirst().getUsername();
+        }
+        if (SecurityUtil.isRetiredUsername(username)) throw invalidLogin();
+        User account = userDao.findForLogin(username).orElse(null);
+        if (account != null && LoginAttempts.blocked(account, Instant.now())) throw invalidLogin();
+
         Authentication authenticate;
         try {
-            String identifier = loginDto.getUsername().strip();
-            String username = identifier;
-            if (identifier.contains("@")) {
-                List<User> matches = userDao.findTop2ByEmailIgnoreCase(identifier);
-                if (matches.size() > 1) {
-                    throw new BadCredentialsException("Username or Password incorrect");
-                }
-                if (!matches.isEmpty()) {
-                    username = matches.getFirst().getUsername();
-                }
-            }
-            if (SecurityUtil.isRetiredUsername(username)) {
-                throw new BadCredentialsException("Username or Password incorrect");
-            }
             authenticate = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(username, loginDto.getPassword()));
+        } catch (BadCredentialsException e) {
+            if (account != null) LoginAttempts.failed(account, Instant.now());
+            throw invalidLogin();
         } catch (AuthenticationException e) {
-            throw new BadCredentialsException("Username or Password incorrect");
+            throw invalidLogin();
         }
+        if (account == null) throw invalidLogin();
+        LoginAttempts.clear(account);
         org.springframework.security.core.userdetails.User user = (org.springframework.security.core.userdetails.User) authenticate.getPrincipal();
         userService.updateLastLogin(user.getUsername());
         return issueTokens(user.getUsername(), user.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
@@ -120,6 +124,10 @@ public class AuthServiceImpl implements AuthService {
         user.setPassword(passwordEncoder.encode(registerDto.getCin()));
         user.setRoles(roles);
         return userDao.save(user).getId();
+    }
+
+    private static BadCredentialsException invalidLogin() {
+        return new BadCredentialsException("Username or Password incorrect");
     }
 
     private JWTAuthResponse issueTokens(String username, List<String> roles) {

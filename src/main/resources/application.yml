@@ -1,11 +1,13 @@
 spring:
+  config:
+    import: "optional:file:./secrets/astra.env[.properties]"
   application:
     name: ensa-labs
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/ensa_labs}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:1234}
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jackson:
@@ -34,8 +36,8 @@ security:
 app:
   security:
     jwt:
-      # Override JWT_SECRET in every non-local environment (at least 32 characters).
-      secret: ${JWT_SECRET:change-me-ensa-labs-local-development-secret-key}
+      # Required in every environment. Never supply a fallback signing key.
+      secret: ${JWT_SECRET}
       issuer: ensa-labs
       # 30 minutes
       access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:1800000}
@@ -63,4 +65,4 @@ app:
 
 export:
   anonymization:
-    salt: ${EXPORT_SALT:ensa-labs-secret-2025}
+    salt: ${EXPORT_SALT}

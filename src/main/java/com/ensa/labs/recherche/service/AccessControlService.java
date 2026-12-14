@@ -8,7 +8,6 @@ import com.ensa.labs.recherche.dao.MemberRepository;
 import com.ensa.labs.zBase.security.bean.User;
 import com.ensa.labs.zBase.security.constant.Roles;
 import com.ensa.labs.zBase.security.dao.facade.UserDao;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -32,16 +31,13 @@ public class AccessControlService {
     private final UserDao userDao;
     private final MemberRepository memberRepository;
     private final EquipeRepository equipeRepository;
-    private final boolean securityEnabled;
 
     public AccessControlService(UserDao userDao,
                                 MemberRepository memberRepository,
-                                EquipeRepository equipeRepository,
-                                @Value("${security.enabled:true}") boolean securityEnabled) {
+                                EquipeRepository equipeRepository) {
         this.userDao = userDao;
         this.memberRepository = memberRepository;
         this.equipeRepository = equipeRepository;
-        this.securityEnabled = securityEnabled;
     }
 
     /** Snapshot of the caller: roles + lab/team scope. */
@@ -71,9 +67,6 @@ public class AccessControlService {
     public Scope currentScope() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || authentication instanceof AnonymousAuthenticationToken || !authentication.isAuthenticated()) {
-            if (!securityEnabled) {
-                return new Scope(null, Set.of(Roles.SUPER_ADMIN), null, null, Set.of());
-            }
             throw new AccessDeniedException("Authentication required");
         }
         Set<String> roles = authentication.getAuthorities().stream()

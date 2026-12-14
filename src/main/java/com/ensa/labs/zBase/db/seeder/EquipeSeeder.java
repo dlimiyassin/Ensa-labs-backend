@@ -7,6 +7,7 @@ import com.ensa.labs.recherche.bean.Member;
 import com.ensa.labs.recherche.dao.AxeRechercheRepository;
 import com.ensa.labs.recherche.dao.EquipeRepository;
 import com.ensa.labs.recherche.dao.MemberRepository;
+import com.ensa.labs.recherche.service.LeadershipEligibility;
 import com.ensa.labs.zBase.db.data.LabData;
 import org.springframework.stereotype.Component;
 
@@ -51,6 +52,7 @@ public class EquipeSeeder {
                             .filter(m -> normalize(equipeSeed.responsableFullName()).equals(normalize(m.getFirstName() + " " + m.getLastName())))
                             .findFirst()
                             .orElse(null);
+                    LeadershipEligibility.validate(responsable, lab);
                     equipe.setResponsable(responsable);
 
                     Equipe savedEquipe = equipeRepository.save(equipe);

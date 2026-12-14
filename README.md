@@ -11,6 +11,8 @@ The Angular frontend lives in the `frontend` repository.
 
 ## Run
 
+Configure the required settings below before the first run or integration test.
+
 ```bash
 ./mvnw spring-boot:run
 ```
@@ -24,22 +26,59 @@ never overwritten on restart.
 
 ## Configuration
 
-Every setting has a local default in `src/main/resources/application.yml` and can be overridden
-with an environment variable:
+Run from the backend directory. Spring reads `secrets/astra.env` as UTF-8 Java properties.
+The file is ignored by Git. Environment variables override file values. Use one assignment per
+line, with no shell quotes or `export` prefix. Do not copy secrets into Angular or a tracked file.
+
+### Server setup for astra
+
+1. Back up the database. Use the existing backend service account and working directory.
+   For systemd, check the unit's `WorkingDirectory` or use an absolute `EnvironmentFile`
+   readable only by the service owner. Do not copy the local key to the server.
+2. For a **new** server file, run the following from the backend working directory as the
+   service owner. These commands refuse to overwrite an existing file. Keep any existing
+   export salt if exported identifiers need to remain stable.
+
+   ```sh
+   (
+     set -euC
+     umask 077
+     mkdir -p secrets
+     jwt=$(openssl rand -hex 64)
+     salt=$(openssl rand -hex 64)
+     printf 'JWT_SECRET=%s\nEXPORT_SALT=%s\n' "$jwt" "$salt" > secrets/astra.env
+   )
+   ```
+
+3. Use a private editor to add `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and
+   `ENSA_DEFAULT_PASSWORD` (keep the existing shared value). Set `MAIL_USERNAME`
+   and `MAIL_PASSWORD` there if SMTP is configured. Keep `SECURITY_ENABLED=true`.
+   Verify restrictive file permissions and remove any obsolete JWT override in the service.
+   Keep the key stable across restarts. All replicas of one service must use the same key.
+4. Deploy the matching frontend and backend together. The default Hibernate update adds
+   nullable `failed_logins` (integer), `login_window_start` and `login_blocked_until`
+   (timestamp with time zone) to `users`. Provision them before startup if DDL is disabled.
+   Restart only ENSA Labs. A new signing key invalidates outstanding access and refresh tokens.
+5. Verify public pages, sign-in and role-specific access. Use a disposable account for lockout
+   tests. Database corrections made locally are not applied by deploying the code.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/ensa_labs` | JDBC URL |
-| `DB_USERNAME` / `DB_PASSWORD` | `postgres` / `1234` | Database credentials |
+| `DB_URL` | Required | JDBC URL |
+| `DB_USERNAME` / `DB_PASSWORD` | Required | Database credentials |
 | `SERVER_PORT` | `8080` | HTTP port |
-| `JWT_SECRET` | local development value | HMAC secret, **at least 32 characters; set it in every shared environment** |
+| `JWT_SECRET` | Required | Random HMAC signing key, at least 32 characters |
+| `EXPORT_SALT` | External | Private salt for export anonymization |
+| `ENSA_DEFAULT_PASSWORD` | Required | Shared initial password for accounts without a CIN or explicit password |
 | `JWT_ACCESS_EXPIRATION_MS` | `1800000` (30 min) | Access token lifetime |
 | `JWT_REFRESH_EXPIRATION_MS` | `604800000` (7 days) | Refresh token lifetime |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Comma-separated frontend origins |
 | `UPLOAD_DIR` | `uploads` | Folder for uploaded images (git-ignored) |
-| `SECURITY_ENABLED` | `true` | `false` opens every endpoint (local debugging only) |
+| `SECURITY_ENABLED` | true | Disabling the HTTP filter does not grant anonymous administrator scope. |
 
 ## Security model
+
+Five failed passwords within a 15-minute window block new sign-ins for that account for 15 minutes. Email and username share the database counter. A successful login or password recovery clears the counter. A temporary block does not change a manual suspension.
 
 Authentication is stateless JWT:
 
@@ -80,16 +119,9 @@ Publications that existed before the workflow are marked validated on the first 
 
 ### Seeded accounts (empty database)
 
-| Account | Password | Roles |
-|---|---|---|
-| `admin` | `AA111` | Super admin |
-| `allaoui.rabha` | `ALLAOUIR` | Lab director (LaRESI) + researcher |
-| `soufiane.belhouideg` | `SOUFIANE` | Lab director (LRSTA) + researcher |
-| every other seeded member | see below | Researcher; team responsables also get team leader |
+Lab members are the only source of professor and doctoral accounts. Existing non-member accounts are retained. The four configured super administrators are provisioned separately. Initial passwords come from the private staff file or the configured shared default.
 
-Member accounts are named `firstname.lastname` (lower case, as in the seed data) and their initial
-password is the first 8 letters of `FIRSTNAMELASTNAME` in upper case (the generated CIN).
-**Change these passwords before any real deployment** (dashboard › Utilisateurs or Mon compte).
+Directors, deputies and team leads must be permanent teaching members of their own lab. Manual grants require the corresponding appointment.
 
 Databases created before this version are migrated on start: the old `ADMIN` / `RESEARCHER`
 roles are renamed to `ROLE_SUPER_ADMIN` / `ROLE_RESEARCHER`, and lab directors and team

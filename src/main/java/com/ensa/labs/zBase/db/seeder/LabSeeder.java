@@ -6,6 +6,7 @@ import com.ensa.labs.recherche.bean.Member;
 import com.ensa.labs.recherche.dao.DepartmentRepository;
 import com.ensa.labs.recherche.dao.LabRepository;
 import com.ensa.labs.recherche.dao.MemberRepository;
+import com.ensa.labs.recherche.service.LeadershipEligibility;
 import com.ensa.labs.zBase.db.data.LabData;
 import com.ensa.labs.zBase.db.data.MemberData;
 import org.springframework.stereotype.Component;
@@ -63,8 +64,6 @@ public class LabSeeder {
 
         Member directeur = findByFullName(allMembers, seed.directeurFullName());
         Member directeurAdjoint = findByFullName(allMembers, seed.directeurAdjointFullName());
-        lab.setDirecteur(directeur);
-        lab.setDirecteurAdjoint(directeurAdjoint);
 
         Set<Member> members = allMembers.stream()
                 .filter(m -> seed.acronym().equalsIgnoreCase(resolveMemberLabAcronym(m)))
@@ -81,6 +80,9 @@ public class LabSeeder {
         members.forEach(m -> m.setLab(savedLab));
         memberRepository.saveAll(new HashSet<>(members));
 
+        LeadershipEligibility.validateDirectors(savedLab, directeur, directeurAdjoint);
+        savedLab.setDirecteur(directeur);
+        savedLab.setDirecteurAdjoint(directeurAdjoint);
         return savedLab;
     }
 

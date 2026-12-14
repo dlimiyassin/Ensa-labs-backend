@@ -1,6 +1,6 @@
 package com.ensa.labs.zBase.db.seeder;
 
-import com.ensa.labs.recherche.bean.Equipe;
+import com.ensa.labs.recherche.service.LeadershipEligibility;
 import com.ensa.labs.recherche.bean.Lab;
 import com.ensa.labs.recherche.bean.Member;
 import com.ensa.labs.recherche.dao.EquipeRepository;
@@ -31,9 +31,11 @@ public class RoleAssignmentSeeder {
     }
 
     public void seed(List<Lab> labs, Map<String, Role> roles) {
-        labs.forEach(lab -> grant(lab.getDirecteur(), roles.get(Roles.LAB_DIRECTOR)));
+        labs.stream().filter(lab -> LeadershipEligibility.eligible(lab.getDirecteur(), lab))
+                .forEach(lab -> grant(lab.getDirecteur(), roles.get(Roles.LAB_DIRECTOR)));
         equipeRepository.findAll().stream()
-                .map(Equipe::getResponsable)
+                .filter(team -> LeadershipEligibility.eligible(team.getResponsable(), team.getLab()))
+                .map(team -> team.getResponsable())
                 .forEach(responsable -> grant(responsable, roles.get(Roles.TEAM_LEADER)));
     }
 

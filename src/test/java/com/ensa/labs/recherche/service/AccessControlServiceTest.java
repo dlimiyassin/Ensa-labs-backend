@@ -14,6 +14,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,7 +36,7 @@ class AccessControlServiceTest {
     private final UserDao userDao = mock(UserDao.class);
     private final MemberRepository memberRepository = mock(MemberRepository.class);
     private final EquipeRepository equipeRepository = mock(EquipeRepository.class);
-    private final AccessControlService service = new AccessControlService(userDao, memberRepository, equipeRepository, true);
+    private final AccessControlService service = new AccessControlService(userDao, memberRepository, equipeRepository);
 
     private Lab laresi;
     private Lab lrsta;
@@ -161,10 +162,10 @@ class AccessControlServiceTest {
     }
 
     @Test
-    void everythingAllowedWhenSecurityIsDisabled() {
-        AccessControlService open = new AccessControlService(userDao, memberRepository, equipeRepository, false);
-
-        assertThatCode(() -> open.assertCanManageLab("LRSTA")).doesNotThrowAnyException();
+    void anonymousTokenIsDenied() {
+        SecurityContextHolder.getContext().setAuthentication(new AnonymousAuthenticationToken(
+                "anonymous", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS"))));
+        assertThatThrownBy(service::currentScope).isInstanceOf(AccessDeniedException.class);
     }
 
     private Member signIn(String username, Lab lab, String... roles) {

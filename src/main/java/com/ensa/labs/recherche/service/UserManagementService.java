@@ -8,6 +8,7 @@ import com.ensa.labs.recherche.dao.MemberRepository;
 import com.ensa.labs.recherche.dao.PublicationRepository;
 import com.ensa.labs.recherche.dto.UserDTO;
 import com.ensa.labs.recherche.mapper.UserMapper;
+import com.ensa.labs.zBase.db.seeder.SeedCredentials;
 import com.ensa.labs.zBase.security.bean.User;
 import com.ensa.labs.zBase.security.dao.facade.RoleDao;
 import com.ensa.labs.zBase.security.dao.facade.UserDao;
@@ -24,7 +25,7 @@ import java.util.Objects;
 /** Account administration (SUPER_ADMIN only, enforced by the security configuration). */
 @Service
 public class UserManagementService {
-    private static final String FALLBACK_PASSWORD = "ChangeMe123!";
+    private final SeedCredentials credentials;
 
     private final UserDao userDao;
     private final RoleDao roleDao;
@@ -37,7 +38,8 @@ public class UserManagementService {
 
     public UserManagementService(UserDao userDao, RoleDao roleDao, MemberRepository memberRepository, PublicationRepository publicationRepository,
                                  PasswordEncoder passwordEncoder, UserMapper userMapper, AccessControlService accessControlService,
-                                 LabStructureSync labStructureSync) {
+                                 LabStructureSync labStructureSync, SeedCredentials credentials) {
+        this.credentials = credentials;
         this.userDao = userDao;
         this.roleDao = roleDao;
         this.memberRepository = memberRepository;
@@ -64,7 +66,7 @@ public class UserManagementService {
         User user = userMapper.toEntity(dto);
         user.setId(null);
         String initialPassword = hasText(dto.password()) ? dto.password()
-                : hasText(user.getCin()) ? user.getCin() : FALLBACK_PASSWORD;
+                : credentials.initialPassword(user.getCin());
         user.setPassword(passwordEncoder.encode(initialPassword));
         applyRoles(user, dto);
         User saved = userDao.save(user);
@@ -118,6 +120,9 @@ public class UserManagementService {
 
     private void applyRoles(User user, UserDTO dto) {
         user.setRoles(new HashSet<>(dto.roleIds().stream().map(roleId -> roleDao.findById(roleId).orElseThrow(() -> new ResourceNotFoundException("Role", "id", roleId))).toList()));
+        Member member = hasText(dto.memberId()) ? memberRepository.findById(dto.memberId())
+                .orElseThrow(() -> new ResourceNotFoundException("Member", "id", dto.memberId())) : null;
+        labStructureSync.validateAccountRoles(user, member);
     }
 
     /** One account per member: moves the link from any previous member to the requested one. */

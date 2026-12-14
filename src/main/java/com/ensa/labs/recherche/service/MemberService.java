@@ -107,6 +107,10 @@ public class MemberService {
 
     private void applyRelations(Member member, MemberDTO dto) {
         member.setLab(labRepository.findByAcronym(dto.labAcronym()).orElseThrow(() -> new ResourceNotFoundException("Lab", "acronym", dto.labAcronym())));
+        if (member.getId() != null) {
+            equipeRepository.findByResponsableId(member.getId())
+                    .forEach(team -> LeadershipEligibility.validate(member, team.getLab()));
+        }
         member.setEncadrant(resolveEncadrant(member, dto.encadrantId()));
         // Linking a member to an account changes its authorization scope: only a super admin may change it.
         String currentUserId = member.getUser() != null ? member.getUser().getId() : null;
@@ -114,6 +118,7 @@ public class MemberService {
         if (!Objects.equals(currentUserId, requestedUserId) && accessControlService.currentScope().isSuperAdmin()) {
             member.setUser(requestedUserId == null ? null : userDao.findById(requestedUserId).orElseThrow(() -> new ResourceNotFoundException("User", "id", requestedUserId)));
         }
+        labStructureSync.validateAccountRoles(member.getUser(), member);
     }
 
     /** Only a doctoral student has a supervisor, and it is a teacher-researcher of the same lab. */
@@ -138,6 +143,7 @@ public class MemberService {
     private void releaseSeatsNoLongerHeld(Member member) {
         labRepository.findAll().forEach(lab -> {
             boolean ownLab = member.getLab() != null && lab.getId().equals(member.getLab().getId());
+            if (LeadershipEligibility.holdsSeat(member, lab)) LeadershipEligibility.validate(member, lab);
             boolean changed = false;
             if ((!ownLab || member.getAssociationType() != MemberAssociationType.PERMANENT) && lab.getConseilEnseignants().remove(member)) {
                 changed = true;

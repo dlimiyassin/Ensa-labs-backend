@@ -93,7 +93,6 @@ public class DatabaseSeeder implements CommandLineRunner {
         boolean initialCatalog = demoDataEnabled && labRepository.count() == 0;
         if (initialCatalog) {
             memberSeeder.seed(roles);
-            userSeeder.seedStaffAccounts(roles);
             labs = labSeeder.seed();
             for (var lab : labs) {
                 researchSeeder.seed(lab);
