@@ -90,6 +90,16 @@ public class AccessControlService {
     }
 
     /** Structure of a lab (members, teams, collaborations, resources...): SUPER_ADMIN or the lab's director. */
+    /**
+     * Who leads a lab (director and deputy) is decided by the institution, not by the lab: only a super
+     * administrator appoints or replaces them. Directors keep managing everything else in their lab.
+     */
+    public void assertCanAppointLabDirection() {
+        if (!currentScope().isSuperAdmin()) {
+            throw new AccessDeniedException("Seul le super-administrateur peut nommer le directeur et l'adjoint du laboratoire.");
+        }
+    }
+
     public void assertCanManageLab(String labAcronym) {
         Scope scope = currentScope();
         if (scope.isSuperAdmin()) return;

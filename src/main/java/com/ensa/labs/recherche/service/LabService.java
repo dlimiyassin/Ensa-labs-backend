@@ -167,6 +167,9 @@ public class LabService {
         }
         Member director = findMember(dto.directeur() == null ? null : dto.directeur().id());
         Member deputy = findMember(dto.directeurAdjoint() == null ? null : dto.directeurAdjoint().id());
+        if (!java.util.Objects.equals(director, lab.getDirecteur()) || !java.util.Objects.equals(deputy, lab.getDirecteurAdjoint())) {
+            accessControlService.assertCanAppointLabDirection();
+        }
         LeadershipEligibility.validateDirectors(lab, director, deputy);
         lab.setDirecteur(director);
         lab.setDirecteurAdjoint(deputy);

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -118,5 +119,29 @@ class LabLeadershipTest {
 
         assertThat(lab().getDirecteurAdjoint()).isNull();
         assertThat(countWithRole(lab(), MemberRoleInLab.DIRECTEUR_ADJOINT)).isZero();
+    }
+
+    private void signInAsLaresiDirector() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "r.allaoui", null, List.of(new SimpleGrantedAuthority("ROLE_LAB_DIRECTOR"),
+                new SimpleGrantedAuthority("ROLE_RESEARCHER"))));
+    }
+
+    @Test
+    void aLabDirectorCannotAppointTheDirectionButStillManagesMembers() {
+        Lab lab = lab();
+        Member director = lab.getDirecteur();
+        Member deputy = lab.getDirecteurAdjoint();
+        Member candidate = ordinaryPermanent(lab);
+        signInAsLaresiDirector();
+
+        assertThatThrownBy(() -> setRole(candidate, MemberRoleInLab.DIRECTEUR_ADJOINT)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> setRole(candidate, MemberRoleInLab.DIRECTEUR)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> setRole(deputy, MemberRoleInLab.MEMBER)).as("nor remove the deputy").isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> memberService.delete(deputy.getId())).as("nor delete the deputy").isInstanceOf(AccessDeniedException.class);
+        assertThat(lab().getDirecteur()).isEqualTo(director);
+        assertThat(lab().getDirecteurAdjoint()).isEqualTo(deputy);
+
+        setRole(candidate, MemberRoleInLab.MEMBER);   // an ordinary edit of a member of her lab still works
     }
 }

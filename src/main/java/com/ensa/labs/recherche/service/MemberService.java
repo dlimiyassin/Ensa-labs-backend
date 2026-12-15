@@ -85,6 +85,9 @@ public class MemberService {
     public void delete(String id) {
         Member member = get(id);
         accessControlService.assertCanManageLab(member.getLab() != null ? member.getLab().getAcronym() : null);
+        boolean leadsALab = labRepository.findAll().stream()
+                .anyMatch(lab -> member.equals(lab.getDirecteur()) || member.equals(lab.getDirecteurAdjoint()));
+        if (leadsALab) accessControlService.assertCanAppointLabDirection();   // deleting them empties the seat
         labRepository.findAll().forEach(lab -> {
             boolean changed = false;
             if (member.equals(lab.getDirecteur())) { lab.setDirecteur(null); changed = true; }
@@ -176,6 +179,12 @@ public class MemberService {
         boolean isDeputy = member.equals(lab.getDirecteurAdjoint());
         List<Member> formerLeaders = java.util.stream.Stream.of(lab.getDirecteur(), lab.getDirecteurAdjoint())
                 .filter(Objects::nonNull).toList();
+        boolean changesSeat = switch (requested) {
+            case DIRECTEUR -> !isDirector;
+            case DIRECTEUR_ADJOINT -> !isDeputy;
+            case MEMBER -> isDirector || isDeputy;
+        };
+        if (changesSeat) accessControlService.assertCanAppointLabDirection();
         switch (requested) {
             case DIRECTEUR -> {
                 if (isDirector) return;
