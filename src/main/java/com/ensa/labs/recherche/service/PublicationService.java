@@ -3,11 +3,14 @@ package com.ensa.labs.recherche.service;
 import com.ensa.labs.exception.GlobalException;
 import com.ensa.labs.exception.ResourceNotFoundException;
 import com.ensa.labs.recherche.bean.Equipe;
+import com.ensa.labs.recherche.bean.Member;
 import com.ensa.labs.recherche.bean.Publication;
+import com.ensa.labs.recherche.bean.PublicationAuthor;
 import com.ensa.labs.recherche.bean.enums.PublicationStatus;
 import com.ensa.labs.recherche.bean.enums.PublicationType;
 import com.ensa.labs.recherche.dao.EquipeRepository;
 import com.ensa.labs.recherche.dao.LabRepository;
+import com.ensa.labs.recherche.dao.MemberRepository;
 import com.ensa.labs.recherche.dao.PublicationRepository;
 import com.ensa.labs.recherche.dto.PublicationDTO;
 import com.ensa.labs.recherche.dto.PublicationReviewDTO;
@@ -16,10 +19,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigInteger;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Scientific publications (articles, books, chapters / conference papers) with their review workflow:
@@ -32,13 +39,18 @@ import java.util.Objects;
  */
 @Service
 public class PublicationService {
+    private static final Pattern DOI = Pattern.compile("10\\.[0-9]{4,9}/\\S+", Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Pattern PAGE = Pattern.compile("([a-zA-Z]*)([0-9]+)");
+    private final MemberRepository memberRepository;
     private final PublicationRepository publicationRepository;
     private final LabRepository labRepository;
     private final EquipeRepository equipeRepository;
     private final PublicationMapper publicationMapper;
     private final AccessControlService accessControlService;
 
-    public PublicationService(PublicationRepository publicationRepository, LabRepository labRepository, EquipeRepository equipeRepository, PublicationMapper publicationMapper, AccessControlService accessControlService) {
+    public PublicationService(PublicationRepository publicationRepository, LabRepository labRepository, EquipeRepository equipeRepository,
+                              PublicationMapper publicationMapper, AccessControlService accessControlService, MemberRepository memberRepository) {
+        this.memberRepository = memberRepository;
         this.publicationRepository = publicationRepository;
         this.labRepository = labRepository;
         this.equipeRepository = equipeRepository;
@@ -94,6 +106,7 @@ public class PublicationService {
                 .filter(publication -> publication.getStatus() != PublicationStatus.REJECTED)
                 .filter(publication -> PublicationMatching.sameDoi(publication, normalizedDoi)
                         || PublicationMatching.sameTitleAndYear(publication, normalizedTitle, year))
+                .filter(publication -> accessControlService.canSeeInDashboard(scope, publication))
                 .map(publication -> toManagementDto(scope, publication))
                 .toList();
     }
@@ -101,11 +114,9 @@ public class PublicationService {
     @Transactional
     public PublicationDTO create(PublicationDTO dto) {
         accessControlService.assertCanCreatePublication(dto.labAcronym(), dto.equipeId());
-        assertRequiredFields(dto);
         AccessControlService.Scope scope = accessControlService.currentScope();
         Publication publication = new Publication();
-        publicationMapper.copyFields(dto, publication);
-        applyRelations(publication, dto);
+        applySubmission(publication, dto);
         publication.setCreatedBy(scope.user());
         publication.setSubmittedAt(LocalDateTime.now());
         if (accessControlService.canReviewPublication(scope, dto.labAcronym(), dto.equipeId())) {
@@ -124,10 +135,8 @@ public class PublicationService {
     public PublicationDTO update(String id, PublicationDTO dto) {
         Publication publication = get(id);
         accessControlService.assertCanUpdatePublication(publication, dto.labAcronym(), dto.equipeId());
-        assertRequiredFields(dto);
         AccessControlService.Scope scope = accessControlService.currentScope();
-        publicationMapper.copyFields(dto, publication);
-        applyRelations(publication, dto);
+        applySubmission(publication, dto);
         if (!accessControlService.canReviewPublication(scope, dto.labAcronym(), dto.equipeId())) {
             publication.setSubmittedAt(LocalDateTime.now());
             markPending(publication);
@@ -192,8 +201,64 @@ public class PublicationService {
         publication.setValidatedAt(null);
     }
 
+    private void applySubmission(Publication publication, PublicationDTO dto) {
+        assertRequiredFields(dto);
+        String doi = PublicationMapper.cleanDoi(dto.doi());
+        String key = PublicationMatching.normalizeDoi(dto.doi());
+        if (blankToNull(dto.doi()) != null && (doi == null || !DOI.matcher(doi).matches())) {
+            // Older records can contain a publisher URL instead of a DOI. Preserve it when editing other fields.
+            if (!dto.doi().trim().equals(publication.getDoi()) || !dto.doi().trim().matches("(?i)https?://\\S+")) {
+                throw new GlobalException(HttpStatus.BAD_REQUEST, "DOI invalide. Exemple : 10.1234/article.");
+            }
+            key = null;
+        }
+        if (key != null && publicationRepository.findDoiCandidates(key, publication.getId()).stream()
+                .map(PublicationMatching::normalizeDoi).anyMatch(key::equals)) {
+            throw new GlobalException(HttpStatus.CONFLICT, "Ce DOI est déjà enregistré.");
+        }
+        applyRelations(publication, dto);
+        applyAuthors(publication, dto);
+        publicationMapper.copyFields(dto, publication);
+        publication.setDoiKey(key);
+    }
+
+    private void applyAuthors(Publication publication, PublicationDTO dto) {
+        List<String> ids = dto.authorMemberIds();
+        if (ids == null || ids.size() != dto.authors().size()) {
+            throw new GlobalException(HttpStatus.BAD_REQUEST, "Sélectionnez au moins un membre du laboratoire parmi les auteurs.");
+        }
+        var members = memberRepository.findAllById(ids.stream().filter(Objects::nonNull).distinct().toList())
+                .stream().collect(Collectors.toMap(Member::getId, Function.identity()));
+        boolean affiliated = false;
+        var entries = publication.getAuthorEntries();
+        entries.clear();
+        for (int i = 0; i < ids.size(); i++) {
+            String name = dto.authors().get(i).trim();
+            String id = ids.get(i);
+            if (id != null) {
+                Member member = members.get(id);
+                if (member == null || !name.equals((member.getFirstName() + " " + member.getLastName()).trim())) {
+                    throw new GlobalException(HttpStatus.BAD_REQUEST, "Le nom de l’auteur ne correspond pas au membre sélectionné.");
+                }
+                affiliated |= member.getLab() != null && member.getLab().getId().equals(publication.getLab().getId());
+            }
+            entries.add(new PublicationAuthor(name, i, id));
+        }
+        if (!affiliated) {
+            throw new GlobalException(HttpStatus.BAD_REQUEST, "Sélectionnez au moins un membre du laboratoire parmi les auteurs.");
+        }
+    }
+
     /** An article needs its journal; a chapter / conference paper needs the title of the book or conference. */
     private static void assertRequiredFields(PublicationDTO dto) {
+        if (dto.type() != PublicationType.BOOK && dto.pageStart() != null && dto.pageEnd() != null) {
+            var start = PAGE.matcher(dto.pageStart().trim());
+            var end = PAGE.matcher(dto.pageEnd().trim());
+            if (start.matches() && end.matches() && start.group(1).equalsIgnoreCase(end.group(1))
+                    && new BigInteger(start.group(2)).compareTo(new BigInteger(end.group(2))) > 0) {
+                throw new GlobalException(HttpStatus.BAD_REQUEST, "La page de fin doit être supérieure ou égale à la page de début.");
+            }
+        }
         if (dto.type() == PublicationType.ARTICLE && blankToNull(dto.journal()) == null) {
             throw new GlobalException(HttpStatus.BAD_REQUEST, "The journal is required for an article");
         }

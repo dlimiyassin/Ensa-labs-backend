@@ -107,21 +107,17 @@ public class AccessControlService {
 
     public void assertCanCreatePublication(String labAcronym, String equipeId) {
         Scope scope = currentScope();
-        if (scope.isSuperAdmin()) return;
-        if (scope.has(Roles.LAB_DIRECTOR) && scope.inLab(labAcronym)) return;
-        if (scope.has(Roles.TEAM_LEADER) && scope.inLab(labAcronym) && scope.leads(equipeId)) return;
-        if (scope.isAuthor() && scope.inLab(labAcronym)) return;
+        if (canReviewPublication(scope, labAcronym, equipeId)) return;
+        if (scope.isAuthor() && !scope.has(Roles.TEAM_LEADER) && scope.inLab(labAcronym)) return;
         throw new AccessDeniedException("You cannot add a publication to this lab or team");
     }
 
     public void assertCanUpdatePublication(Publication existing, String newLabAcronym, String newEquipeId) {
         Scope scope = currentScope();
-        if (scope.isSuperAdmin()) return;
-        String currentLab = existing.getLab() != null ? existing.getLab().getAcronym() : null;
-        String currentEquipe = existing.getEquipe() != null ? existing.getEquipe().getId() : null;
-        if (scope.has(Roles.LAB_DIRECTOR) && scope.inLab(currentLab) && scope.inLab(newLabAcronym)) return;
-        if (scope.has(Roles.TEAM_LEADER) && scope.leads(currentEquipe) && scope.leads(newEquipeId)) return;
-        if (scope.isAuthor() && isOwner(scope, existing) && scope.inLab(newLabAcronym)) return;
+        if (canReviewPublication(scope, labOf(existing), equipeOf(existing))
+                && canReviewPublication(scope, newLabAcronym, newEquipeId)) return;
+        if (scope.isAuthor() && !scope.has(Roles.TEAM_LEADER) && !scope.has(Roles.LAB_DIRECTOR)
+                && isOwner(scope, existing) && scope.inLab(labOf(existing)) && scope.inLab(newLabAcronym)) return;
         throw new AccessDeniedException("You can only update publications you are responsible for");
     }
 
@@ -145,15 +141,16 @@ public class AccessControlService {
         }
     }
 
-    /**
-     * Dashboard visibility: directors and team leaders see every record of their lab,
-     * researchers see the validated records of their lab plus their own submissions.
-     */
+    /** Management roles take precedence over any secondary researcher role. */
     public boolean canSeeInDashboard(Scope scope, Publication publication) {
-        if (scope.isSuperAdmin() || isOwner(scope, publication)) return true;
-        if (!scope.inLab(labOf(publication))) return false;
-        if (scope.has(Roles.LAB_DIRECTOR) || scope.has(Roles.TEAM_LEADER)) return true;
-        return publication.isPublic();
+        if (scope.isSuperAdmin() || scope.has(Roles.LAB_DIRECTOR) || scope.has(Roles.TEAM_LEADER)) {
+            return canReviewPublication(scope, labOf(publication), equipeOf(publication));
+        }
+        if (!scope.isAuthor()) return false;
+        if (isOwner(scope, publication)) return true;
+        String memberId = scope.member() == null ? null : scope.member().getId();
+        return memberId != null && publication.getAuthorEntries().stream()
+                .anyMatch(author -> memberId.equals(author.memberId()));
     }
 
     public boolean isOwner(Scope scope, Publication publication) {
