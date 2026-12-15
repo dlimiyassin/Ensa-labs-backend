@@ -30,8 +30,6 @@ final class LoginAttempts {
     }
 
     static void clear(User user) {
-        user.setFailedLogins(null);
-        user.setLoginWindowStart(null);
-        user.setLoginBlockedUntil(null);
+        user.clearLoginFailures();
     }
 }

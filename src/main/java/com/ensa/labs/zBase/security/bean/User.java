@@ -99,6 +99,13 @@ public class User {
         return Boolean.TRUE.equals(mustChangePassword);
     }
 
+    /** Ends the temporary login block (failed attempts) of the account. */
+    public void clearLoginFailures() {
+        failedLogins = null;
+        loginWindowStart = null;
+        loginBlockedUntil = null;
+    }
+
     /** True for accounts saved before the flag existed: nobody decided yet (see InitialPasswordCheck). */
     public boolean isMustChangePasswordUnset() {
         return mustChangePassword == null;

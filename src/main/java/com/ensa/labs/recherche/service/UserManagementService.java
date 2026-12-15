@@ -92,6 +92,7 @@ public class UserManagementService {
         if (hasText(dto.password())) {
             user.setPassword(passwordEncoder.encode(dto.password()));
             user.setMustChangePassword(true);   // set by an administrator: the user replaces it at next login
+            user.clearLoginFailures();          // a new password also lifts a temporary block after failed attempts
         }
         applyRoles(user, dto);
         User saved = userDao.save(user);
