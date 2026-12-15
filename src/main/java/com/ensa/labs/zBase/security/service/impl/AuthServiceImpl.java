@@ -2,7 +2,6 @@ package com.ensa.labs.zBase.security.service.impl;
 
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
-import com.ensa.labs.exception.GlobalException;
 import com.ensa.labs.zBase.security.bean.Role;
 import com.ensa.labs.zBase.security.bean.User;
 import com.ensa.labs.zBase.security.bean.enums.UserStatus;
@@ -44,27 +43,21 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JWTHelper jwtHelper;
     private final UserService userService;
-    private final LoginRateLimiter loginRateLimiter;
 
     public AuthServiceImpl(UserDao userDao, RoleDao roleDao, PasswordEncoder passwordEncoder,
                            AuthenticationManager authenticationManager, JWTHelper jwtHelper,
-                           UserService userService, LoginRateLimiter loginRateLimiter) {
+                           UserService userService) {
         this.userDao = userDao;
         this.roleDao = roleDao;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtHelper = jwtHelper;
         this.userService = userService;
-        this.loginRateLimiter = loginRateLimiter;
     }
 
     @Override
     @Transactional(noRollbackFor = BadCredentialsException.class)
-    public JWTAuthResponse login(LoginDto loginDto, String clientAddress) {
-        if (clientAddress != null && loginRateLimiter.blocked(clientAddress)) {
-            throw new GlobalException(HttpStatus.TOO_MANY_REQUESTS,
-                    "Trop de tentatives de connexion depuis cette adresse. Réessayez dans 15 minutes.");
-        }
+    public JWTAuthResponse login(LoginDto loginDto) {
         String identifier = loginDto.getUsername().strip();
         String username = identifier;
         if (identifier.contains("@")) {
@@ -82,10 +75,8 @@ public class AuthServiceImpl implements AuthService {
                     new UsernamePasswordAuthenticationToken(username, loginDto.getPassword()));
         } catch (BadCredentialsException e) {
             if (account != null) LoginAttempts.failed(account, Instant.now());
-            if (clientAddress != null) loginRateLimiter.failed(clientAddress);
             throw invalidLogin();
         } catch (AuthenticationException e) {
-            if (clientAddress != null) loginRateLimiter.failed(clientAddress);
             throw invalidLogin();
         }
         if (account == null) throw invalidLogin();

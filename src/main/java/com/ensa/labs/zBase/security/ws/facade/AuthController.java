@@ -50,8 +50,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public JWTAuthResponse login(@Valid @RequestBody LoginDto loginDto, HttpServletRequest httpRequest) {
-        return authService.login(loginDto, ClientAddress.of(httpRequest));
+    public JWTAuthResponse login(@Valid @RequestBody LoginDto loginDto) {
+        return authService.login(loginDto);
     }
 
     @PostMapping("/refresh")
