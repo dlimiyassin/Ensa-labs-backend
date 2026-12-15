@@ -99,6 +99,11 @@ public class User {
         return Boolean.TRUE.equals(mustChangePassword);
     }
 
+    /** True for accounts saved before the flag existed: nobody decided yet (see InitialPasswordCheck). */
+    public boolean isMustChangePasswordUnset() {
+        return mustChangePassword == null;
+    }
+
     public void setMustChangePassword(boolean mustChangePassword) {
         this.mustChangePassword = mustChangePassword;
     }

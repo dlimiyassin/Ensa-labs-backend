@@ -3,7 +3,9 @@ package com.ensa.labs.recherche.service;
 import com.ensa.labs.recherche.bean.Lab;
 import com.ensa.labs.recherche.bean.Member;
 import com.ensa.labs.exception.GlobalException;
+import com.ensa.labs.recherche.bean.enums.MemberRoleInLab;
 import com.ensa.labs.recherche.dao.EquipeRepository;
+import com.ensa.labs.recherche.dao.MemberRepository;
 import com.ensa.labs.recherche.dao.LabRepository;
 import com.ensa.labs.zBase.security.bean.Role;
 import com.ensa.labs.zBase.security.bean.User;
@@ -31,18 +33,41 @@ public class LabStructureSync {
     private final EquipeRepository equipeRepository;
     private final UserDao userDao;
     private final RoleDao roleDao;
+    private final MemberRepository memberRepository;
 
-    public LabStructureSync(LabRepository labRepository, EquipeRepository equipeRepository, UserDao userDao, RoleDao roleDao) {
+    public LabStructureSync(LabRepository labRepository, EquipeRepository equipeRepository, UserDao userDao, RoleDao roleDao,
+                            MemberRepository memberRepository) {
         this.equipeRepository = equipeRepository;
         this.labRepository = labRepository;
         this.userDao = userDao;
         this.roleDao = roleDao;
+        this.memberRepository = memberRepository;
     }
 
     /** Startup pass over data saved before this sync existed: directors and deputies get their role. */
     @Transactional
     public void syncAll() {
         syncDirectorRoles(List.of());
+        syncRolesInLab();
+    }
+
+    /**
+     * The lab decides who leads it (its director and deputy fields); a member's role in the lab only
+     * mirrors that, so it can never name a second director or a former deputy.
+     */
+    @Transactional
+    public void syncRolesInLab() {
+        for (Member member : memberRepository.findAll()) {
+            Lab lab = member.getLab();
+            MemberRoleInLab expected = lab == null ? MemberRoleInLab.MEMBER
+                    : member.equals(lab.getDirecteur()) ? MemberRoleInLab.DIRECTEUR
+                    : member.equals(lab.getDirecteurAdjoint()) ? MemberRoleInLab.DIRECTEUR_ADJOINT
+                    : MemberRoleInLab.MEMBER;
+            if (member.getRoleInLab() != expected) {
+                member.setRoleInLab(expected);
+                memberRepository.save(member);
+            }
+        }
     }
 
     /**

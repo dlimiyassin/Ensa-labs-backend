@@ -94,6 +94,7 @@ public class LabService {
         applyRelations(lab, dto);
         Lab saved = labRepository.save(lab);
         labStructureSync.syncDirectorRoles(List.of());
+        labStructureSync.syncRolesInLab();
         return labMapper.toDto(saved);
     }
 
@@ -118,6 +119,7 @@ public class LabService {
         applyRelations(lab, dto);
         Lab saved = labRepository.save(lab);
         labStructureSync.syncDirectorRoles(formerLeaders);
+        labStructureSync.syncRolesInLab();
         return labMapper.toDto(saved);
     }
 

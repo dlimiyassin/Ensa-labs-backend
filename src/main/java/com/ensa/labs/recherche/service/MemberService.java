@@ -1,5 +1,7 @@
 package com.ensa.labs.recherche.service;
 
+import com.ensa.labs.recherche.bean.Lab;
+import com.ensa.labs.recherche.bean.enums.MemberRoleInLab;
 import com.ensa.labs.exception.GlobalException;
 import com.ensa.labs.exception.ResourceNotFoundException;
 import com.ensa.labs.recherche.bean.Member;
@@ -48,8 +50,11 @@ public class MemberService {
         accessControlService.assertCanManageLab(dto.labAcronym());
         Member member = memberMapper.toEntity(dto);
         member.setId(null);
+        member.setRoleInLab(MemberRoleInLab.MEMBER);   // a seat is taken through the lab, below
         applyRelations(member, dto);
-        return memberMapper.toDto(memberRepository.save(member));
+        Member saved = memberRepository.save(member);
+        takeRequestedSeat(saved, dto.roleInLab());
+        return memberMapper.toDto(saved);
     }
 
     @Transactional
@@ -64,13 +69,14 @@ public class MemberService {
         member.setEstablishment(dto.establishment());
         member.setEmail(dto.email() == null || dto.email().isBlank() ? null : dto.email().trim());
         if (dto.associationType() != null) member.setAssociationType(dto.associationType());
-        if (dto.roleInLab() != null) member.setRoleInLab(dto.roleInLab());
         member.setImage(dto.image());
         applyRelations(member, dto);
         Member saved = memberRepository.save(member);
         releaseSeatsNoLongerHeld(saved);
+        takeRequestedSeat(saved, dto.roleInLab());
         // A newly linked account of a director / deputy director gets the director role.
         labStructureSync.syncDirectorRoles(List.of());
+        labStructureSync.syncRolesInLab();
         return memberMapper.toDto(saved);
     }
 
@@ -154,6 +160,46 @@ public class MemberService {
             }
             if (changed) labRepository.save(lab);
         });
+    }
+
+    /**
+     * "Rôle dans le laboratoire" chosen on the member form: the lab's direction is the single source
+     * of truth, so the request is applied to the lab. Naming a member director (or deputy) replaces
+     * the previous one, so a lab never has two; choosing "Membre" for the director or deputy leaves
+     * that seat empty. The usual rules apply: a permanent member of that lab, director and deputy
+     * distinct; someone who takes a seat leaves the elected seats of the council.
+     */
+    private void takeRequestedSeat(Member member, MemberRoleInLab requested) {
+        Lab lab = member.getLab();
+        if (requested == null || lab == null) return;
+        boolean isDirector = member.equals(lab.getDirecteur());
+        boolean isDeputy = member.equals(lab.getDirecteurAdjoint());
+        List<Member> formerLeaders = java.util.stream.Stream.of(lab.getDirecteur(), lab.getDirecteurAdjoint())
+                .filter(Objects::nonNull).toList();
+        switch (requested) {
+            case DIRECTEUR -> {
+                if (isDirector) return;
+                LeadershipEligibility.validate(member, lab);
+                if (isDeputy) lab.setDirecteurAdjoint(null);
+                lab.getConseilEnseignants().remove(member);
+                lab.setDirecteur(member);
+            }
+            case DIRECTEUR_ADJOINT -> {
+                if (isDeputy) return;
+                LeadershipEligibility.validate(member, lab);
+                if (isDirector) lab.setDirecteur(null);
+                lab.getConseilEnseignants().remove(member);
+                lab.setDirecteurAdjoint(member);
+            }
+            case MEMBER -> {
+                if (!isDirector && !isDeputy) return;
+                if (isDirector) lab.setDirecteur(null);
+                if (isDeputy) lab.setDirecteurAdjoint(null);
+            }
+        }
+        labRepository.save(lab);
+        labStructureSync.syncDirectorRoles(formerLeaders);
+        labStructureSync.syncRolesInLab();
     }
 
     private Member get(String id) { return memberRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Member", "id", id)); }

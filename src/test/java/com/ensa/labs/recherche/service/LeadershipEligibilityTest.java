@@ -61,7 +61,7 @@ class LeadershipEligibilityTest {
         LabRepository labs = mock(LabRepository.class);
         RoleDao roles = mock(RoleDao.class);
         UserDao users = mock(UserDao.class);
-        var sync = new LabStructureSync(labs, mock(EquipeRepository.class), users, roles);
+        var sync = new LabStructureSync(labs, mock(EquipeRepository.class), users, roles, mock(com.ensa.labs.recherche.dao.MemberRepository.class));
         User account = new User();
         account.setId("user");
         professor.setUser(account);
