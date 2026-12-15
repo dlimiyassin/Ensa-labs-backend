@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -21,6 +22,7 @@ import java.util.List;
  * Review fields ({@code status} to {@code canReview}) are read-only: they are set by the
  * server and ignored on create / update. Public endpoints never expose them.
  *
+ * @param authorMemberIds member IDs in author order, null for external authors. Omitted on public endpoints.
  * @param createdBy      username of the account that created the record
  * @param createdByName  display name of that account
  * @param validatedBy    display name of the reviewer who approved / rejected the record
@@ -31,8 +33,9 @@ public record PublicationDTO(
         String id,
         @NotBlank @Size(max = 2000) String title,
         @NotNull PublicationType type,
-        @Min(1900) @Max(2100) Integer publicationYear,
-        List<String> authors,
+        @NotNull @Min(1900) @Max(2100) Integer publicationYear,
+        @NotEmpty List<@NotBlank @Size(max = 255) String> authors,
+        List<String> authorMemberIds,
         @Size(max = 255) String journal,
         @Size(max = 50) String issue,
         @Size(max = 50) String volume,

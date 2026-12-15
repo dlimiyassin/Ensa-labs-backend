@@ -123,7 +123,7 @@ public class LabData {
                     "Université Sultan Moulay Slimane",
                     "Programme de Structuration de la Recherche Scientifique",
                     "Ecole Nationale des Sciences Appliquées de Beni Mellal",
-                    "soufianebelhouideg@usms.ma",
+                    "a.hirri@usms.ma",
                     "Le Laboratoire de Recherche en Sciences et Technologies Avancées (LRSTA) – Research Laboratory in Advanced Sciences and Technologies – a pour vocation de mener des recherches appliquées et interdisciplinaires dans les domaines de l'énergie, des matériaux, de l'agroalimentaire et des systèmes intelligents, au service de l'innovation, de la transition écologique et du développement de la région Béni Mellal-Khénifra.",
                     2026,
                     2029,

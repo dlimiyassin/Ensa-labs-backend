@@ -32,8 +32,19 @@ public class Publication {
 
     @ElementCollection
     @CollectionTable(name = "publication_authors", joinColumns = @JoinColumn(name = "publication_id"))
-    @Column(name = "author_name")
-    private List<String> authors = new ArrayList<>();
+    @OrderBy("position ASC")
+    private List<PublicationAuthor> authorEntries = new ArrayList<>();
+
+    public List<String> getAuthors() {
+        return authorEntries.stream().map(PublicationAuthor::name).toList();
+    }
+
+    public void setAuthors(List<String> names) {
+        authorEntries.clear();
+        for (String name : names) {
+            authorEntries.add(new PublicationAuthor(name, authorEntries.size(), null));
+        }
+    }
 
     // ----- article -----
     /** Journal ("revue"). */
@@ -69,6 +80,10 @@ public class Publication {
     private String pageEnd;
 
     private String doi;
+
+    /** Nullable for legacy records. Concurrent submissions share the same canonical key. */
+    @Column(unique = true)
+    private String doiKey;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "lab_id")

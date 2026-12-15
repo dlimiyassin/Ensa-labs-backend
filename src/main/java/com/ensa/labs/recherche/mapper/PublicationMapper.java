@@ -1,12 +1,11 @@
 package com.ensa.labs.recherche.mapper;
 
 import com.ensa.labs.recherche.bean.Publication;
+import com.ensa.labs.recherche.bean.PublicationAuthor;
 import com.ensa.labs.recherche.bean.enums.PublicationType;
 import com.ensa.labs.recherche.dto.PublicationDTO;
 import com.ensa.labs.zBase.security.bean.User;
 import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
 
 @Component
 public class PublicationMapper {
@@ -19,6 +18,7 @@ public class PublicationMapper {
                 publication.getType(),
                 publication.getPublicationYear(),
                 publication.getAuthors(),
+                null,
                 publication.getJournal(),
                 publication.getIssue(),
                 publication.getVolume(),
@@ -44,6 +44,7 @@ public class PublicationMapper {
                 publication.getType(),
                 publication.getPublicationYear(),
                 publication.getAuthors(),
+                publication.getAuthorEntries().stream().map(PublicationAuthor::memberId).toList(),
                 publication.getJournal(),
                 publication.getIssue(),
                 publication.getVolume(),
@@ -73,8 +74,6 @@ public class PublicationMapper {
         publication.setTitle(dto.title().trim());
         publication.setType(type);
         publication.setPublicationYear(dto.publicationYear());
-        publication.setAuthors(dto.authors() == null ? new ArrayList<>() : new ArrayList<>(dto.authors().stream()
-                .filter(author -> author != null && !author.isBlank()).map(String::trim).toList()));
         boolean article = type == PublicationType.ARTICLE;
         boolean book = type == PublicationType.BOOK;
         boolean chapter = type == PublicationType.CHAPTER_CONFERENCE;

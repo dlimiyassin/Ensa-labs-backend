@@ -135,7 +135,7 @@ class AccessControlServiceTest {
     }
 
     @Test
-    void researcherCannotReviewAndOnlySeesValidatedOrOwnRecords() {
+    void researcherCannotReviewOrSeeUnrelatedRecords() {
         signIn("researcher", laresi, Roles.RESEARCHER);
         var scope = service.currentScope();
         User author = userDao.findByUsername("researcher").orElseThrow();
@@ -152,8 +152,28 @@ class AccessControlServiceTest {
         assertThat(service.canReviewPublication(scope, "LaRESI", null)).isFalse();
         assertThatThrownBy(() -> service.assertCanReviewPublication(scope, ownPending)).isInstanceOf(AccessDeniedException.class);
         assertThat(service.canSeeInDashboard(scope, ownPending)).isTrue();
-        assertThat(service.canSeeInDashboard(scope, foreignValidated)).isTrue();
+        assertThat(service.canSeeInDashboard(scope, foreignValidated)).isFalse();
         assertThat(service.canSeeInDashboard(scope, foreignPending)).isFalse();
+    }
+
+    @Test
+    void managementScopeOverridesResearcherOwnership() {
+        Member leader = signIn("leader", laresi, Roles.TEAM_LEADER, Roles.RESEARCHER);
+        when(equipeRepository.findByResponsableId(leader.getId())).thenReturn(List.of(laresiTeam));
+        var record = publication(laresi, leader.getUser());
+        var scope = service.currentScope();
+        assertThat(service.canSeeInDashboard(scope, record)).isFalse();
+        assertThatThrownBy(() -> service.assertCanCreatePublication("LaRESI", null)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.assertCanUpdatePublication(record, "LaRESI", "team-1")).isInstanceOf(AccessDeniedException.class);
+        record.setEquipe(laresiTeam);
+        assertThat(service.canSeeInDashboard(scope, record)).isTrue();
+        record.setEquipe(null);
+        signIn("director", laresi, Roles.LAB_DIRECTOR, Roles.RESEARCHER);
+        assertThat(service.canSeeInDashboard(service.currentScope(), record)).isTrue();
+        record.setLab(lrsta);
+        assertThat(service.canSeeInDashboard(service.currentScope(), record)).isFalse();
+        signIn("admin", null, Roles.SUPER_ADMIN);
+        assertThat(service.canSeeInDashboard(service.currentScope(), record)).isTrue();
     }
 
     @Test
