@@ -67,14 +67,21 @@ public class AuthServiceImpl implements AuthService {
         }
         if (SecurityUtil.isRetiredUsername(username)) throw invalidLogin();
         User account = userDao.findForLogin(username).orElse(null);
-        if (account != null && LoginAttempts.blocked(account, Instant.now())) throw invalidLogin();
+        Instant now = Instant.now();
+        if (account != null && LoginAttempts.blocked(account, now)) {
+            throw new AccountBlockedException(account.getLoginBlockedUntil(), now);
+        }
 
         Authentication authenticate;
         try {
             authenticate = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(username, loginDto.getPassword()));
         } catch (BadCredentialsException e) {
-            if (account != null) LoginAttempts.failed(account, Instant.now());
+            if (account != null) {
+                LoginAttempts.failed(account, now);
+                // The attempt that reaches the limit already says so.
+                if (LoginAttempts.blocked(account, now)) throw new AccountBlockedException(account.getLoginBlockedUntil(), now);
+            }
             throw invalidLogin();
         } catch (AuthenticationException e) {
             throw invalidLogin();

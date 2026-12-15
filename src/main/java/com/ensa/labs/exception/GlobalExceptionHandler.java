@@ -47,6 +47,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.FORBIDDEN, exception.getMessage() != null ? exception.getMessage() : "Access denied", webRequest);
     }
 
+    @ExceptionHandler(com.ensa.labs.zBase.security.service.impl.AccountBlockedException.class)
+    public ResponseEntity<ErrorDetails> handleAccountBlocked(com.ensa.labs.zBase.security.service.impl.AccountBlockedException exception, WebRequest webRequest) {
+        return build(HttpStatus.LOCKED, exception.userMessage(), webRequest);
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorDetails> handleAuthentication(AuthenticationException exception, WebRequest webRequest) {
         return build(HttpStatus.UNAUTHORIZED, exception.getMessage(), webRequest);

@@ -81,4 +81,18 @@ class TokenSecurityTest {
                 .getClaim(JWTUtil.PASSWORD_CHANGE_CLAIM).asBoolean()).as("still marked after a refresh").isTrue();
     }
 
+
+    @Test
+    void aBlockedAccountSaysSoWithTheTimeLeft() {
+        User user = account("right-password", false);
+        for (int i = 1; i <= 4; i++) {
+            assertThatThrownBy(() -> login(user, "wrong"))
+                    .isInstanceOf(BadCredentialsException.class).isNotInstanceOf(AccountBlockedException.class);
+        }
+        assertThatThrownBy(() -> login(user, "wrong")).as("the 5th failure blocks and says so")
+                .isInstanceOfSatisfying(AccountBlockedException.class,
+                        e -> assertThat(e.userMessage()).isEqualTo("Vous êtes bloqué, revenez dans 15 min."));
+        assertThatThrownBy(() -> login(user, "right-password")).as("even the right password, while blocked")
+                .isInstanceOf(AccountBlockedException.class);
+    }
 }
