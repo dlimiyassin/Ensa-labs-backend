@@ -69,7 +69,62 @@ public class User {
     private Set<Role> roles = new HashSet<>();
 
 
+    /**
+     * Version of the refresh tokens: it goes up when the password changes or the account is
+     * disabled, and a refresh token of an older version is refused. Access tokens are not checked
+     * and stay valid until they expire (30 minutes).
+     */
+    @JsonIgnore
+    @Column(name = "token_version")
+    private Integer tokenVersion;
+
+    /** The user must choose a new password before using the dashboard (initial or admin-set password). */
+    @JsonIgnore
+    @Column(name = "must_change_password")
+    private Boolean mustChangePassword;
+
     public User() {
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion == null ? 0 : tokenVersion;
+    }
+
+    /** Makes every refresh token issued so far unusable. */
+    public void revokeTokens() {
+        tokenVersion = getTokenVersion() + 1;
+    }
+
+    public boolean isMustChangePassword() {
+        return Boolean.TRUE.equals(mustChangePassword);
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
+    }
+
+    /** A new password revokes the refresh tokens issued with the previous one. */
+    public void setPassword(String password) {
+        if (this.password != null && !this.password.equals(password)) {
+            revokeTokens();
+        }
+        this.password = password;
+    }
+
+    /** Disabling the account revokes its refresh tokens. */
+    public void setEnabled(boolean enabled) {
+        if (this.enabled && !enabled) {
+            revokeTokens();
+        }
+        this.enabled = enabled;
+    }
+
+    /** Blocking the account revokes its refresh tokens. */
+    public void setStatus(UserStatus status) {
+        if (this.status != UserStatus.BLOQUE && status == UserStatus.BLOQUE) {
+            revokeTokens();
+        }
+        this.status = status;
     }
 
     public User(String username, String password) {

@@ -20,6 +20,8 @@ import com.ensa.labs.recherche.dto.CurrentUserDTO;
 import com.ensa.labs.recherche.dto.DashboardStatsDTO;
 import com.ensa.labs.recherche.dto.PasswordChangeDTO;
 import com.ensa.labs.zBase.security.bean.User;
+import com.ensa.labs.zBase.security.service.facade.AuthService;
+import com.ensa.labs.zBase.security.ws.dto.JWTAuthResponse;
 import com.ensa.labs.zBase.security.dao.facade.UserDao;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,6 +34,7 @@ import java.util.List;
 @Service
 public class AccountService {
     private final AccessControlService accessControlService;
+    private final AuthService authService;
     private final UserDao userDao;
     private final PasswordEncoder passwordEncoder;
     private final LabRepository labRepository;
@@ -50,7 +53,7 @@ public class AccountService {
                           PublicationRepository publicationRepository, ThesisRepository thesisRepository,
                           ScientificEventRepository eventRepository, FormationRepository formationRepository,
                           CollaborationRepository collaborationRepository, EquipmentRepository equipmentRepository,
-                          CompetenceRepository competenceRepository) {
+                          CompetenceRepository competenceRepository, AuthService authService) {
         this.accessControlService = accessControlService;
         this.userDao = userDao;
         this.passwordEncoder = passwordEncoder;
@@ -64,6 +67,7 @@ public class AccountService {
         this.collaborationRepository = collaborationRepository;
         this.equipmentRepository = equipmentRepository;
         this.competenceRepository = competenceRepository;
+        this.authService = authService;
     }
 
     @Transactional(readOnly = true)
@@ -86,15 +90,27 @@ public class AccountService {
                 scope.member() != null ? scope.member().getImage() : null);
     }
 
+    /**
+     * Replaces the password and ends the "must change password" state. The refresh tokens issued so
+     * far stop working (token version), so new tokens are returned for this session.
+     */
     @Transactional
-    public void changePassword(PasswordChangeDTO dto) {
+    public JWTAuthResponse changePassword(PasswordChangeDTO dto) {
         User user = accessControlService.currentUser()
                 .orElseThrow(() -> new GlobalException(HttpStatus.UNAUTHORIZED, "Unknown account"));
         if (!passwordEncoder.matches(dto.currentPassword(), user.getPassword())) {
             throw new GlobalException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
         }
+        if (dto.newPassword().equals(dto.currentPassword())) {
+            throw new GlobalException(HttpStatus.BAD_REQUEST, "Le nouveau mot de passe doit être différent de l'actuel.");
+        }
+        if (user.getCin() != null && dto.newPassword().trim().equalsIgnoreCase(user.getCin().trim())) {
+            throw new GlobalException(HttpStatus.BAD_REQUEST, "Le mot de passe ne peut pas être votre CIN.");
+        }
         user.setPassword(passwordEncoder.encode(dto.newPassword()));
-        userDao.save(user);
+        user.setMustChangePassword(false);
+        User saved = userDao.save(user);
+        return authService.issueTokens(saved, saved.getRoles().stream().map(role -> role.getName()).toList());
     }
 
     /** Global counters for a super admin, lab counters for everybody else (or for the requested lab). */

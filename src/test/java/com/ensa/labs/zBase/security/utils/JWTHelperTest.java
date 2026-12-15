@@ -29,7 +29,7 @@ class JWTHelperTest {
 
     @Test
     void refreshTokenCannotBeUsedAsAccessToken() {
-        String refresh = helper.generateRefreshToken("admin");
+        String refresh = helper.generateRefreshToken("admin", 0);
 
         assertThat(helper.verify(refresh, REFRESH_TOKEN_TYPE).getSubject()).isEqualTo("admin");
         assertThatThrownBy(() -> helper.verify(refresh, ACCESS_TOKEN_TYPE)).isInstanceOf(JWTVerificationException.class);
@@ -39,7 +39,7 @@ class JWTHelperTest {
     void rejectsPreviouslyIssuedTokensForRetiredAccounts() {
         String username = "ensa-test-super-admin-a";
         String access = helper.generateAccessToken(username, List.of("ROLE_SUPER_ADMIN"));
-        String refresh = helper.generateRefreshToken(username);
+        String refresh = helper.generateRefreshToken(username, 0);
 
         assertThatThrownBy(() -> helper.verify(access, ACCESS_TOKEN_TYPE)).isInstanceOf(JWTVerificationException.class);
         assertThatThrownBy(() -> helper.verify(refresh, REFRESH_TOKEN_TYPE)).isInstanceOf(JWTVerificationException.class);

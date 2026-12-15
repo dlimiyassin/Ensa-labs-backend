@@ -30,6 +30,14 @@ spring:
 server:
   port: ${SERVER_PORT:8080}
 
+# API documentation (Swagger UI, /v3/api-docs): off. SPRINGDOC_ENABLED=true turns it on for local
+# development only; even then it requires a login (see SecurityConfiguration).
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:false}
+
 security:
   enabled: ${SECURITY_ENABLED:true}
 

@@ -68,6 +68,7 @@ public class UserManagementService {
         String initialPassword = hasText(dto.password()) ? dto.password()
                 : credentials.initialPassword(user.getCin());
         user.setPassword(passwordEncoder.encode(initialPassword));
+        user.setMustChangePassword(true);   // set by an administrator: the user replaces it at first login
         applyRoles(user, dto);
         User saved = userDao.save(user);
         linkMember(saved, dto.memberId());
@@ -88,7 +89,10 @@ public class UserManagementService {
         user.setPhoneNumber(dto.phoneNumber());
         user.setEnabled(dto.enabled());
         if (dto.status() != null) user.setStatus(dto.status());
-        if (hasText(dto.password())) user.setPassword(passwordEncoder.encode(dto.password()));
+        if (hasText(dto.password())) {
+            user.setPassword(passwordEncoder.encode(dto.password()));
+            user.setMustChangePassword(true);   // set by an administrator: the user replaces it at next login
+        }
         applyRoles(user, dto);
         User saved = userDao.save(user);
         linkMember(saved, dto.memberId());

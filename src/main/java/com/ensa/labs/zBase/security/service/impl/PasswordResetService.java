@@ -151,6 +151,7 @@ public class PasswordResetService {
                     "Ce compte est désactivé. Contactez l'administrateur.");
         }
         user.setPassword(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);   // chosen by the user from the e-mailed link
         LoginAttempts.clear(user);
         userDao.save(user);
         tokenDao.deleteByUserId(user.getId());

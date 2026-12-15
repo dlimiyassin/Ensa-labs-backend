@@ -1,5 +1,6 @@
 package com.ensa.labs.zBase.security.ws.facade;
 
+import com.ensa.labs.zBase.security.utils.ClientAddress;
 import com.ensa.labs.zBase.security.service.facade.AuthService;
 import com.ensa.labs.zBase.security.service.impl.PasswordResetService;
 import com.ensa.labs.zBase.security.ws.dto.JWTAuthResponse;
@@ -37,7 +38,7 @@ public class AuthController {
     @PostMapping("/password-reset/request")
     public ResponseEntity<Void> requestPasswordReset(@Valid @RequestBody PasswordResetRequest request,
                                                      HttpServletRequest httpRequest) {
-        passwordResetService.requestReset(request.email(), clientAddress(httpRequest));
+        passwordResetService.requestReset(request.email(), ClientAddress.of(httpRequest));
         return ResponseEntity.accepted().build();
     }
 
@@ -48,15 +49,9 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Client address as seen by nginx (X-Real-IP), the direct peer otherwise. */
-    private static String clientAddress(HttpServletRequest request) {
-        String realIp = request.getHeader("X-Real-IP");
-        return realIp != null && !realIp.isBlank() ? realIp.trim() : request.getRemoteAddr();
-    }
-
     @PostMapping("/login")
-    public JWTAuthResponse login(@Valid @RequestBody LoginDto loginDto) {
-        return authService.login(loginDto);
+    public JWTAuthResponse login(@Valid @RequestBody LoginDto loginDto, HttpServletRequest httpRequest) {
+        return authService.login(loginDto, ClientAddress.of(httpRequest));
     }
 
     @PostMapping("/refresh")

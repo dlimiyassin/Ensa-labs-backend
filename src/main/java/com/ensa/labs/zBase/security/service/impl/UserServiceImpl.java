@@ -88,6 +88,7 @@ public class UserServiceImpl implements UserService {
         findByUsername(user.getUsername());
         if (user.getCin() != null && !user.getCin().isBlank()) {
             user.setPassword(passwordEncoder.encode(user.getCin()));
+            user.setMustChangePassword(true);
         }
         prepareSave(user);
         return userDao.save(user);
@@ -149,6 +150,7 @@ public class UserServiceImpl implements UserService {
             throw new GlobalException(HttpStatus.CONFLICT, "Current password is incorrect");
         }
         foundedUser.setPassword(passwordEncoder.encode(newPassword));
+        foundedUser.setMustChangePassword(false);
         return userDao.save(foundedUser);
     }
 

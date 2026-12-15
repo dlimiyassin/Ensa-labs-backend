@@ -38,6 +38,11 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
         if (accessToken != null) {
             try {
                 DecodedJWT decodedJWT = jwtHelper.verify(accessToken, ACCESS_TOKEN_TYPE);
+                if (Boolean.TRUE.equals(decodedJWT.getClaim(PASSWORD_CHANGE_CLAIM).asBoolean())
+                        && !allowedBeforePasswordChange(request)) {
+                    refusePasswordChangeRequired(response);
+                    return;
+                }
                 String username = decodedJWT.getSubject();
                 List<String> roles = decodedJWT.getClaim(ROLES_CLAIM).asList(String.class);
                 List<SimpleGrantedAuthority> authorities = roles == null ? List.of()
@@ -50,5 +55,25 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
             }
         }
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * What a user who must replace the password may still call with that token: the account summary,
+     * the password change itself, and the login / refresh endpoints.
+     */
+    private static boolean allowedBeforePasswordChange(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        String method = request.getMethod();
+        return path.startsWith("/api/auth/")
+                || ("GET".equals(method) && path.equals("/api/account/me"))
+                || ("PUT".equals(method) && path.equals("/api/account/password"))
+                || "OPTIONS".equals(method);
+    }
+
+    private static void refusePasswordChangeRequired(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"code\":\"" + PASSWORD_CHANGE_REQUIRED + "\","
+                + "\"message\":\"Vous devez choisir un nouveau mot de passe avant de continuer.\"}");
     }
 }

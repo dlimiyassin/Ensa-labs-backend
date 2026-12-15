@@ -1,6 +1,8 @@
 package com.ensa.labs.zBase.security.service.impl;
 
 import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
+import com.ensa.labs.exception.GlobalException;
 import com.ensa.labs.zBase.security.bean.Role;
 import com.ensa.labs.zBase.security.bean.User;
 import com.ensa.labs.zBase.security.bean.enums.UserStatus;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Set;
 
 import static com.ensa.labs.zBase.security.constant.JWTUtil.REFRESH_TOKEN_TYPE;
+import static com.ensa.labs.zBase.security.constant.JWTUtil.TOKEN_VERSION_CLAIM;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -41,21 +44,27 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JWTHelper jwtHelper;
     private final UserService userService;
+    private final LoginRateLimiter loginRateLimiter;
 
     public AuthServiceImpl(UserDao userDao, RoleDao roleDao, PasswordEncoder passwordEncoder,
                            AuthenticationManager authenticationManager, JWTHelper jwtHelper,
-                           UserService userService) {
+                           UserService userService, LoginRateLimiter loginRateLimiter) {
         this.userDao = userDao;
         this.roleDao = roleDao;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtHelper = jwtHelper;
         this.userService = userService;
+        this.loginRateLimiter = loginRateLimiter;
     }
 
     @Override
     @Transactional(noRollbackFor = BadCredentialsException.class)
-    public JWTAuthResponse login(LoginDto loginDto) {
+    public JWTAuthResponse login(LoginDto loginDto, String clientAddress) {
+        if (clientAddress != null && loginRateLimiter.blocked(clientAddress)) {
+            throw new GlobalException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Trop de tentatives de connexion depuis cette adresse. Réessayez dans 15 minutes.");
+        }
         String identifier = loginDto.getUsername().strip();
         String username = identifier;
         if (identifier.contains("@")) {
@@ -73,32 +82,39 @@ public class AuthServiceImpl implements AuthService {
                     new UsernamePasswordAuthenticationToken(username, loginDto.getPassword()));
         } catch (BadCredentialsException e) {
             if (account != null) LoginAttempts.failed(account, Instant.now());
+            if (clientAddress != null) loginRateLimiter.failed(clientAddress);
             throw invalidLogin();
         } catch (AuthenticationException e) {
+            if (clientAddress != null) loginRateLimiter.failed(clientAddress);
             throw invalidLogin();
         }
         if (account == null) throw invalidLogin();
         LoginAttempts.clear(account);
         org.springframework.security.core.userdetails.User user = (org.springframework.security.core.userdetails.User) authenticate.getPrincipal();
         userService.updateLastLogin(user.getUsername());
-        return issueTokens(user.getUsername(), user.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
+        return issueTokens(account, user.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
     }
 
     @Override
     @Transactional(readOnly = true)
     public JWTAuthResponse refresh(String refreshToken) {
-        String username;
+        DecodedJWT decoded;
         try {
-            username = jwtHelper.verify(refreshToken, REFRESH_TOKEN_TYPE).getSubject();
+            decoded = jwtHelper.verify(refreshToken, REFRESH_TOKEN_TYPE);
         } catch (JWTVerificationException e) {
             throw new BadCredentialsException("Invalid or expired refresh token");
         }
-        User user = userDao.findByUsername(username)
+        User user = userDao.findByUsername(decoded.getSubject())
                 .orElseThrow(() -> new BadCredentialsException("Invalid or expired refresh token"));
         if (!user.isEnabled() || user.getStatus() == UserStatus.BLOQUE) {
             throw new BadCredentialsException("Account disabled");
         }
-        return issueTokens(user.getUsername(), user.getRoles().stream().map(Role::getName).toList());
+        // Issued before the last password change or deactivation (or before versions existed): refused.
+        Integer version = decoded.getClaim(TOKEN_VERSION_CLAIM).asInt();
+        if (version == null || version != user.getTokenVersion()) {
+            throw new BadCredentialsException("Invalid or expired refresh token");
+        }
+        return issueTokens(user, user.getRoles().stream().map(Role::getName).toList());
     }
 
     @Override
@@ -122,6 +138,7 @@ public class AuthServiceImpl implements AuthService {
         user.setEnabled(true);
         user.setStatus(UserStatus.ACTIF);
         user.setPassword(passwordEncoder.encode(registerDto.getCin()));
+        user.setMustChangePassword(true);
         user.setRoles(roles);
         return userDao.save(user).getId();
     }
@@ -130,10 +147,13 @@ public class AuthServiceImpl implements AuthService {
         return new BadCredentialsException("Username or Password incorrect");
     }
 
-    private JWTAuthResponse issueTokens(String username, List<String> roles) {
+    @Override
+    public JWTAuthResponse issueTokens(User user, List<String> roles) {
+        boolean mustChange = user.isMustChangePassword();
         return new JWTAuthResponse(
-                jwtHelper.generateAccessToken(username, roles),
-                jwtHelper.generateRefreshToken(username),
-                jwtHelper.getAccessTokenExpirationMs() / 1000);
+                jwtHelper.generateAccessToken(user.getUsername(), roles, mustChange),
+                jwtHelper.generateRefreshToken(user.getUsername(), user.getTokenVersion()),
+                jwtHelper.getAccessTokenExpirationMs() / 1000,
+                mustChange);
     }
 }

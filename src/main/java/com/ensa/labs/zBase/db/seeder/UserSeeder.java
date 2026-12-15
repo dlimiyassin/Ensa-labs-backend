@@ -64,6 +64,7 @@ public class UserSeeder {
             user.setStatus(UserStatus.ACTIF);
             user.setRoles(new HashSet<>(Set.of(role)));
             user.setPassword(passwordEncoder.encode(credentials.initialPassword(cin)));
+            user.setMustChangePassword(true);   // CIN or default password: replaced at first login
             return userDao.save(user);
         });
     }

@@ -37,21 +37,31 @@ public class JWTHelper {
     }
 
     public String generateAccessToken(String username, List<String> roles) {
-        return JWT.create()
+        return generateAccessToken(username, roles, false);
+    }
+
+    /** @param mustChangePassword the token then only opens the password change (see JWTAuthorizationFilter) */
+    public String generateAccessToken(String username, List<String> roles, boolean mustChangePassword) {
+        var builder = JWT.create()
                 .withSubject(username)
                 .withExpiresAt(new Date(System.currentTimeMillis() + accessTokenExpirationMs))
                 .withIssuer(issuer)
                 .withClaim(ROLES_CLAIM, roles)
-                .withClaim(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE)
-                .sign(algorithm);
+                .withClaim(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE);
+        if (mustChangePassword) {
+            builder.withClaim(PASSWORD_CHANGE_CLAIM, true);
+        }
+        return builder.sign(algorithm);
     }
 
-    public String generateRefreshToken(String username) {
+    /** @param tokenVersion the account's token version, compared again on every refresh */
+    public String generateRefreshToken(String username, int tokenVersion) {
         return JWT.create()
                 .withSubject(username)
                 .withExpiresAt(new Date(System.currentTimeMillis() + refreshTokenExpirationMs))
                 .withIssuer(issuer)
                 .withClaim(TOKEN_TYPE_CLAIM, REFRESH_TOKEN_TYPE)
+                .withClaim(TOKEN_VERSION_CLAIM, tokenVersion)
                 .sign(algorithm);
     }
 

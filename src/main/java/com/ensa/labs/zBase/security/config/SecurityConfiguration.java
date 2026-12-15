@@ -118,7 +118,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, PRIVATE_READ_ENDPOINTS).authenticated()
                         .requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
                         .requestMatchers("/api/users/**", "/api/roles/**", "/api/auth/register").hasRole("SUPER_ADMIN")
-                        .requestMatchers("/actuator/health", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
