@@ -150,8 +150,8 @@ public class LabData {
                     ),
                     List.of(),
                     // Conseil du laboratoire: the two elected teacher-researchers and the doctoral students' representative
-                    // Taj Eddine Khalili, formerly elected, is now the deputy director: one seat left to fill
-                    List.of("Salwa Tsouli Sarhir"),
+                    // Taj Eddine Khalili, formerly elected, is now the deputy director; his seat went to Mostapha Oulcaid
+                    List.of("Salwa Tsouli Sarhir", "Mostapha Oulcaid"),
                     "Abderrazzak Ait Ouaddi",
                     List.of(
                             new EquipeSeed(
@@ -341,8 +341,6 @@ public class LabData {
                     "Pr. Belaid Bouikhalene", ThesisStatus.DEFENDED, 2019, LocalDate.of(2024, 7, 12)),
             new ThesisData("LaRESI", "Hajar Abdeljalili", "Apprentissage profond pour la détection d'anomalies dans les systèmes industriels",
                     "Pr. Rabha Allaoui", ThesisStatus.ONGOING, 2023, null),
-            new ThesisData("LaRESI", "Abdelaati Bourzik", "Modélisation mathématique et optimisation des réseaux de transport",
-                    "Pr. Hamid Sadiki", ThesisStatus.ONGOING, 2022, null),
             new ThesisData("LRSTA", "Abderrazzak Ait Ouaddi", "Caractérisation mécanique des matériaux composites biosourcés",
                     "Pr. Soufiane Belhouideg", ThesisStatus.ONGOING, 2022, null),
             new ThesisData("LRSTA", "Abdelhak Ouzguid", "Stockage de l'énergie solaire pour l'irrigation agricole",

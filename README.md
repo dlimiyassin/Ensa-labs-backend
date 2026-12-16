@@ -26,7 +26,7 @@ never overwritten on restart.
 
 ## Configuration
 
-Run from the backend directory. Spring reads `secrets/astra.env` as UTF-8 Java properties.
+Run from the backend directory. Spring reads `secrets/.env` (KEY=VALUE lines) as UTF-8 Java properties.
 The file is ignored by Git. Environment variables override file values. Use one assignment per
 line, with no shell quotes or `export` prefix. Do not copy secrets into Angular or a tracked file.
 
@@ -46,7 +46,7 @@ line, with no shell quotes or `export` prefix. Do not copy secrets into Angular 
      mkdir -p secrets
      jwt=$(openssl rand -hex 64)
      salt=$(openssl rand -hex 64)
-     printf 'JWT_SECRET=%s\nEXPORT_SALT=%s\n' "$jwt" "$salt" > secrets/astra.env
+     printf 'JWT_SECRET=%s\nEXPORT_SALT=%s\n' "$jwt" "$salt" > secrets/.env
    )
    ```
 

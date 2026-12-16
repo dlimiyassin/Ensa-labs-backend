@@ -1,6 +1,6 @@
 spring:
   config:
-    import: "optional:file:./secrets/astra.env[.properties]"
+    import: "optional:file:./secrets/.env[.properties]"
   application:
     name: ensa-labs
 
