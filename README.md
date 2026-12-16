@@ -4,6 +4,11 @@ Spring Boot 4 (Java 21) REST API for the research labs platform of ENSA Béni Me
 labs, teams, members, publications, theses, collaborations, equipment and competences.
 The Angular frontend lives in the `frontend` repository.
 
+## Deployment
+
+Step-by-step guide for the school server (Apache, systemd, PostgreSQL, resources needed):
+[`docs/ENSA-Labs-Guide-deploiement.pdf`](docs/ENSA-Labs-Guide-deploiement.pdf) (in French).
+
 ## Requirements
 
 - Java 21
