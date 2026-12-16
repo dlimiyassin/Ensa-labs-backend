@@ -67,14 +67,11 @@ public class SecurityConfiguration {
     };
 
     private final JWTHelper jwtHelper;
-    private final boolean isSecurityEnabled;
     private final List<String> allowedOrigins;
 
     public SecurityConfiguration(JWTHelper jwtHelper,
-                                 @Value("${security.enabled:true}") boolean isSecurityEnabled,
                                  @Value("${app.cors.allowed-origins:http://localhost:4200}") String allowedOrigins) {
         this.jwtHelper = jwtHelper;
-        this.isSecurityEnabled = isSecurityEnabled;
         this.allowedOrigins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())
@@ -102,11 +99,6 @@ public class SecurityConfiguration {
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-
-        if (!isSecurityEnabled) {
-            http.authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll());
-            return http.build();
-        }
 
         http
                 .authorizeHttpRequests(authorize -> authorize

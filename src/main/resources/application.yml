@@ -38,8 +38,6 @@ springdoc:
   swagger-ui:
     enabled: ${SPRINGDOC_ENABLED:false}
 
-security:
-  enabled: ${SECURITY_ENABLED:true}
 
 app:
   security:

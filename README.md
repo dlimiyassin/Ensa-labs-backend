@@ -52,7 +52,7 @@ line, with no shell quotes or `export` prefix. Do not copy secrets into Angular 
 
 3. Use a private editor to add `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and
    `ENSA_DEFAULT_PASSWORD` (keep the existing shared value). Set `MAIL_USERNAME`
-   and `MAIL_PASSWORD` there if SMTP is configured. Keep `SECURITY_ENABLED=true`.
+   and `MAIL_PASSWORD` there if SMTP is configured.
    Verify restrictive file permissions and remove any obsolete JWT override in the service.
    Keep the key stable across restarts. All replicas of one service must use the same key.
 4. Deploy the matching frontend and backend together. The default Hibernate update adds
@@ -74,7 +74,6 @@ line, with no shell quotes or `export` prefix. Do not copy secrets into Angular 
 | `JWT_REFRESH_EXPIRATION_MS` | `604800000` (7 days) | Refresh token lifetime |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Comma-separated frontend origins |
 | `UPLOAD_DIR` | `uploads` | Folder for uploaded images (git-ignored) |
-| `SECURITY_ENABLED` | true | Disabling the HTTP filter does not grant anonymous administrator scope. |
 
 ## Security model
 
